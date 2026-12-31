@@ -110,7 +110,7 @@ pub fn place_of(st: &State, sh: &Shared, ctx: Ctx, p: &Panel, apps: Option<Rect>
         // Magnified apps reach above the bar.
         What::Tip(_) => layout::above(st, ctx, p.from, s, if apps.is_some_and(|a| a.contains(p.from.cx(), p.from.cy())) { 19.0 } else { 9.0 }),
         w if floats(st, w) => layout::popover(st, ctx, p.from, s),
-        _ if st.cfg.bar.top_bar_panels_from_top && p.from.w > 0.0 && p.from.y < views::bar::TOP_BAR_H + 2.0 && p.from.h <= views::bar::TOP_BAR_H + 4.0 => {
+        w if *w != What::Start && st.cfg.bar.top_bar_panels_from_top && p.from.w > 0.0 && p.from.y < views::bar::TOP_BAR_H + 2.0 && p.from.h <= views::bar::TOP_BAR_H + 4.0 => {
             let x = (p.from.cx() - s.0 / 2.0).clamp(8.0, (ctx.w - s.0 - 8.0).max(8.0));
             let y = (views::bar::TOP_BAR_H + 6.0).min((ctx.h - s.1 - 8.0).max(8.0));
             rect(x, y, s.0, s.1)
