@@ -407,6 +407,7 @@ fn keys_of(p: Page) -> &'static [&'static str] {
             "pill.music",
             "pill.keys",
             "pill.progress",
+            "pill.downloads",
             "pill.player",
             "pill.lyrics",
             "home.new_songs",
@@ -912,6 +913,7 @@ fn pill(l: &mut List) {
         l.toggle(tr("The player on its own"), tr("A click on the music opens only the player instead of all of Home"), cfg.pill.player, |c| c.pill.player ^= true);
         l.toggle(tr("Lyrics"), tr("Title and artist of what plays go to lrclib.net"), cfg.pill.lyrics, |c| c.pill.lyrics ^= true);
     }
+    l.toggle(tr("Active downloads"), tr("Show Steam and browser downloads live in the pill"), cfg.pill.downloads, |c| c.pill.downloads ^= true);
     if st.bright.is_some() {
         l.toggle(tr("Brightness"), tr("The pill shows it instead of the Windows bubble"), cfg.pill.brightness, |c| c.pill.brightness ^= true);
     }

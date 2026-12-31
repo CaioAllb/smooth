@@ -577,6 +577,7 @@ pub enum Pill {
     Shot,
     Code,
     Timer,
+    Download,
     Media,
     /// When it starts, and its title.
     Next(i64, String),
@@ -759,6 +760,8 @@ pub struct State {
     pub pin_drag: Option<smooth_core::start::Drag>,
     /// Target app or folder id (`folder:<id>`) while dragging an app over it on the taskbar to group.
     pub bar_group_target: Option<String>,
+    /// Live ongoing download from Steam or a browser, when `pill.downloads` is enabled.
+    pub active_download: Option<smooth_platform::downloads::ActiveDownload>,
     /// What the list of copied things shows, and which part of them.
     pub clips: Vec<u64>,
     pub sort: Sort,
@@ -956,6 +959,7 @@ impl State {
             open_folders: Default::default(),
             pin_drag: None,
             bar_group_target: None,
+            active_download: None,
             clips: vec![],
             sort: Sort::All,
             selected: 0,
@@ -1351,6 +1355,8 @@ impl State {
     pub fn pill_rest(&self) -> Pill {
         if self.timer.is_some() {
             Pill::Timer
+        } else if self.cfg.pill.downloads && self.active_download.is_some() {
+            Pill::Download
         } else if self.music().is_some_and(|t| t.playing || self.keys.is_some_and(|k| k.hold)) {
             Pill::Media
         } else if let Some((start, title)) = self.next_event() {
@@ -1387,6 +1393,7 @@ impl State {
     pub fn pill_news(&self) -> Option<String> {
         match self.pill_rest() {
             Pill::Timer => self.timer.as_ref().map(|t| format!("timer{}{}", t.focus, t.total)),
+            Pill::Download => self.active_download.as_ref().map(|d| format!("dl{}{}", d.source, d.name)),
             Pill::Agents => self.busy_agents().first().map(|a| format!("{}{}", a.id, a.phase.waits())),
             Pill::Next(start, title) => Some(format!("{start}{title}")),
             Pill::Media => Some("music".into()),

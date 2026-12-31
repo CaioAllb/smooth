@@ -14,6 +14,133 @@ pub struct Download {
     pub bytes: u64,
 }
 
+/// An ongoing download shown live inside the main pill.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ActiveDownload {
+    pub source: String,
+    pub name: String,
+    pub done: u64,
+    pub total: Option<u64>,
+    pub path: String,
+}
+
+fn vdf_value<'a>(text: &'a str, key: &str) -> Option<&'a str> {
+    let needle = format!("\"{key}\"");
+    for line in text.lines() {
+        let t = line.trim();
+        if let Some(rest) = t.strip_prefix(&needle) {
+            let rest = rest.trim_start();
+            let rest = rest.strip_prefix('"')?;
+            let end = rest.find('"')?;
+            return Some(&rest[..end]);
+        }
+    }
+    None
+}
+
+fn steam_libraries() -> Vec<PathBuf> {
+    let mut libs = Vec::new();
+    let root = crate::util::reg_text(windows::Win32::System::Registry::HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(r"C:\Program Files (x86)\Steam"));
+    let main_apps = root.join("steamapps");
+    if main_apps.is_dir() {
+        libs.push(main_apps.clone());
+    }
+    let vdf = main_apps.join("libraryfolders.vdf");
+    if let Ok(text) = std::fs::read_to_string(vdf) {
+        for line in text.lines() {
+            let t = line.trim();
+            if let Some(rest) = t.strip_prefix("\"path\"") {
+                if let Some(rest) = rest.trim_start().strip_prefix('"') {
+                    if let Some(end) = rest.find('"') {
+                        let p = PathBuf::from(rest[..end].replace(r"\\", r"\")).join("steamapps");
+                        if p.is_dir() && !libs.contains(&p) {
+                            libs.push(p);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    libs
+}
+
+fn active_steam() -> Option<ActiveDownload> {
+    for lib in steam_libraries() {
+        let Ok(rd) = std::fs::read_dir(&lib) else { continue };
+        for entry in rd.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if !(name.starts_with("appmanifest_") && name.ends_with(".acf")) {
+                continue;
+            }
+            let Ok(text) = std::fs::read_to_string(entry.path()) else { continue };
+            let flags: u64 = vdf_value(&text, "StateFlags").and_then(|v| v.parse().ok()).unwrap_or(0);
+            let done: u64 = vdf_value(&text, "BytesDownloaded").and_then(|v| v.parse().ok()).unwrap_or(0);
+            let total: u64 = vdf_value(&text, "BytesToDownload").and_then(|v| v.parse().ok()).unwrap_or(0);
+            // Bit 1024 = StateUpdateDownloading; also catch active byte counters.
+            if total > 0 && done < total && (flags & 1024 != 0 || done > 0) {
+                let app_name = vdf_value(&text, "name").unwrap_or("Steam").to_string();
+                return Some(ActiveDownload { source: "Steam".into(), name: app_name, done, total: Some(total), path: lib.to_string_lossy().into_owned() });
+            }
+        }
+    }
+    None
+}
+
+fn active_browser() -> Option<ActiveDownload> {
+    let dir: PathBuf = crate::apps::known_dir(&FOLDERID_Downloads)?;
+    let endings = [".crdownload", ".part", ".partial", ".opdownload", ".download", ".!ut", ".!qb"];
+    let mut best: Option<(std::time::SystemTime, ActiveDownload)> = None;
+    let Ok(rd) = std::fs::read_dir(&dir) else { return None };
+    for entry in rd.flatten() {
+        let fname = entry.file_name().to_string_lossy().into_owned();
+        let lower = fname.to_lowercase();
+        let Some(ext) = endings.iter().find(|e| lower.ends_with(*e)) else { continue };
+        let Ok(meta) = entry.metadata() else { continue };
+        if !meta.is_file() {
+            continue;
+        }
+        let mod_time = meta.modified().unwrap_or(std::time::UNIX_EPOCH);
+        let clean = fname[..fname.len() - ext.len()].to_string();
+        let name = if clean.trim().is_empty() { fname } else { clean };
+        let d = ActiveDownload { source: "Browser".into(), name, done: meta.len(), total: None, path: dir.to_string_lossy().into_owned() };
+        if best.as_ref().is_none_or(|(t, _)| mod_time > *t) {
+            best = Some((mod_time, d));
+        }
+    }
+    best.map(|(_, d)| d)
+}
+
+/// Checks Steam and the user's Downloads folder for an ongoing download.
+pub fn active() -> Option<ActiveDownload> {
+    active_steam().or_else(active_browser)
+}
+
+static ACTIVE_WATCH: AtomicU32 = AtomicU32::new(0);
+pub fn stop_active() {
+    ACTIVE_WATCH.fetch_add(1, Relaxed);
+}
+
+/// Polls every 2 seconds for active Steam or browser downloads, posting only when the state changes.
+pub fn watch_active(post: Post<Option<ActiveDownload>>) {
+    let me = ACTIVE_WATCH.fetch_add(1, Relaxed) + 1;
+    crate::util::thread("active-downloads", move || {
+        let mut last: Option<ActiveDownload> = None;
+        loop {
+            if ACTIVE_WATCH.load(Relaxed) != me {
+                break;
+            }
+            let now = active();
+            if now != last {
+                last = now.clone();
+                post(now);
+            }
+            std::thread::sleep(std::time::Duration::from_secs(2));
+        }
+    });
+}
+
 /// Names that changed: what happened, and to which.
 fn changes(b: &[u8]) -> Vec<(FILE_ACTION, String)> {
     let word = |at: usize| Some(u32::from_le_bytes(b.get(at..at + 4)?.try_into().ok()?));

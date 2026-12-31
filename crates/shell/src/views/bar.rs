@@ -344,6 +344,7 @@ fn whole(st: &State, i: Island, monitor: isize) -> Option<(String, Act)> {
             Pill::Shot => (tr("Screenshot").into(), Act::Open(What::Shot)),
             Pill::Code => (pair(tr("Copy"), &st.code.as_ref()?.digits), Act::CopyCode),
             Pill::Media => (st.track.as_ref().map(|t| format!("{} – {}", t.title, t.artist))?, Act::Toggle(if st.cfg.pill.player { What::Player } else { What::Home })),
+            Pill::Download => (st.active_download.as_ref().map(|d| d.name.clone())?, st.active_download.as_ref().map_or(Act::Toggle(What::Home), |d| Act::Reveal(d.path.clone()))),
             _ => (tr("Home").to_string(), Act::Toggle(What::Home)),
         }),
         Island::Memory => w("Memory"),
@@ -1470,6 +1471,26 @@ fn says(f: &mut Flow, st: &State, ctx: Ctx, what: Pill, wide: f32) {
             }
             f.x = keys.width;
         }
+        Pill::Download => {
+            let Some(d) = &st.active_download else { return };
+            let frac = d.total.filter(|&t| t > 0).map_or(0.65, |t| (d.done as f32 / t as f32).clamp(0.0, 1.0));
+            let stat = match d.total.filter(|&t| t > 0) {
+                Some(t) => percent(d.done as f32 / t as f32),
+                None => bytes(d.done),
+            };
+            f.gap(10.0);
+            f.add(28.0, |ui, r| {
+                ui.p.ring(r.cx(), r.cy(), 12.0, 2.8, frac, c.accent, c.track);
+                ui.center("↓", r, 12.5, 600, c.text);
+            });
+            f.gap(9.0);
+            let max_name = 155.0_f32;
+            let nw = f.wide(&d.name, 13.0, 600).min(max_name);
+            f.add(nw, |ui, r| ui.text(&d.name, r, 13.0, 600, c.text));
+            f.gap(8.0);
+            f.text(&stat, 12.5, 600, c.dim);
+            f.gap(12.0);
+        }
         Pill::Timer => {
             let Some(t) = &st.timer else { return };
             let (time, full) = t.shown();
@@ -1685,6 +1706,22 @@ fn brief(f: &mut Flow, st: &State, what: Pill) {
             }
             f.gap(6.0);
             f.add(18.0, |ui, r| ui.out.wave = Some((r.center(26.0, 18.0), music_color(st))));
+            f.gap(9.0);
+        }
+        Pill::Download => {
+            let Some(d) = &st.active_download else { return };
+            let frac = d.total.filter(|&t| t > 0).map_or(0.65, |t| (d.done as f32 / t as f32).clamp(0.0, 1.0));
+            let stat = match d.total.filter(|&t| t > 0) {
+                Some(t) => percent(d.done as f32 / t as f32),
+                None => bytes(d.done),
+            };
+            f.gap(9.0);
+            f.add(28.0, |ui, r| {
+                ui.p.ring(r.cx(), r.cy(), 12.0, 2.8, frac, c.accent, c.track);
+                ui.center("↓", r, 12.5, 600, c.text);
+            });
+            f.gap(2.0);
+            f.text(&stat, 11.5, 600, c.text);
             f.gap(9.0);
         }
         Pill::Timer => {

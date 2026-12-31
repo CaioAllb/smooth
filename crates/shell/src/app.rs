@@ -587,6 +587,9 @@ impl App {
         if a.st.cfg.alerts.downloads {
             os::downloads::watch(a.link.post(Msg::Downloaded));
         }
+        if a.st.cfg.pill.downloads {
+            os::downloads::watch_active(a.link.post(Msg::ActiveDownload));
+        }
         os::apps::watch(a.link.post(|()| Msg::AppsChanged));
         let link = a.link.clone();
         // To the very end.
@@ -1732,6 +1735,12 @@ impl App {
             Msg::Copied(c) => self.copied(c),
             Msg::Brought(all, text) => self.brought(all, text),
             Msg::Downloaded(d) => self.downloaded(d),
+            Msg::ActiveDownload(d) => {
+                if self.st.active_download != d {
+                    self.st.active_download = d;
+                    self.dirty |= topic::PILL;
+                }
+            }
             Msg::Dragged => self.drag_on(),
             Msg::Taken(yes) => self.taken(yes),
             Msg::Unheard(id) => {
@@ -2205,7 +2214,7 @@ impl App {
         let f = s.surface(slot).filter(|f| f.what == What::Island(Island::Pill))?;
         let what = self.st.pill(s.m.id);
         if s.edge.upright() {
-            return matches!(what, Pill::Media | Pill::Timer | Pill::Next(..) | Pill::Agents).then(|| (s.m.id, bar::pill_width(&self.st, &self.gfx.shared, s.ctx)));
+            return matches!(what, Pill::Media | Pill::Timer | Pill::Download | Pill::Next(..) | Pill::Agents).then(|| (s.m.id, bar::pill_width(&self.st, &self.gfx.shared, s.ctx)));
         }
         (self.st.cfg.pill.keys && what == Pill::Media).then_some((s.m.id, f.rect.w))
     }
@@ -3542,6 +3551,15 @@ impl App {
             os::downloads::stop();
             if now.alerts.downloads {
                 os::downloads::watch(self.link.post(Msg::Downloaded));
+            }
+        }
+        if was.pill.downloads != now.pill.downloads {
+            os::downloads::stop_active();
+            if now.pill.downloads {
+                os::downloads::watch_active(self.link.post(Msg::ActiveDownload));
+            } else {
+                self.st.active_download = None;
+                self.dirty |= topic::PILL;
             }
         }
         if was.pill != now.pill {

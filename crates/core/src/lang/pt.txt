@@ -963,3 +963,5 @@ Coloured symbols = Símbolos coloridos
 Use each service's brand colour instead of monochrome = Usa a cor oficial de cada serviço em vez de monocromático
 Top menu bar = Barra superior
 Slim glass bar at the top with status, AI limits, search and clock = Barra fina de vidro no topo com status, limites de IA, busca e relógio
+Active downloads = Downloads ativos
+Show Steam and browser downloads live in the pill = Mostra downloads da Steam e do navegador ao vivo na pílula

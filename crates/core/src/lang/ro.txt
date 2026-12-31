@@ -961,3 +961,5 @@ Coloured symbols = Coloured symbols
 Use each service's brand colour instead of monochrome = Use each service's brand colour instead of monochrome
 Top menu bar = Top menu bar
 Slim glass bar at the top with status, AI limits, search and clock = Slim glass bar at the top with status, AI limits, search and clock
+Active downloads = Active downloads
+Show Steam and browser downloads live in the pill = Show Steam and browser downloads live in the pill
