@@ -599,21 +599,24 @@ pub fn letter(p: &Painter, c: &Palette, name: &str, r: Rect) {
     p.text(&l, r, Ui::style(r.h * 0.5, 600, c.dim, Align::Center));
 }
 
-/// Samples the outer opaque edge of an icon. When most rays agree on one color
-/// (like circular/rounded icons such as Discord, Slack, Spotify, etc.), returns
-/// that color with zero padding so the squircle fills seamlessly instead of
-/// putting the icon on a dark square.
+/// Samples the outer opaque edge of a smooth circular/rounded icon (such as
+/// Discord, Spotify, Slack, etc.) so unknown icons fill the squircle cleanly.
+/// Returns `None` for irregular shapes (gears, stars, triangles, diamonds) so
+/// their silhouettes never disappear into the tile background.
 pub fn icon_tile(img: &Bitmap) -> Option<(Color, Color, f32)> {
     let (w, h) = (img.w, img.h);
     if w < 8 || h < 8 || img.bgra.len() != (w * h * 4) as usize {
         return None;
     }
     let (cx, cy) = ((w - 1) as f32 * 0.5, (h - 1) as f32 * 0.5);
-    let mut samples: Vec<(u8, u8, u8)> = Vec::with_capacity(32);
+    let mut top_samples: Vec<(u8, u8, u8)> = Vec::with_capacity(16);
+    let mut bot_samples: Vec<(u8, u8, u8)> = Vec::with_capacity(16);
+    let mut all_samples: Vec<(u8, u8, u8)> = Vec::with_capacity(32);
+    let (mut t_min, mut t_max) = (1.0_f32, 0.0_f32);
     for i in 0..32 {
         let ang = i as f32 * std::f32::consts::TAU / 32.0;
         let (dx, dy) = (ang.cos() * cx, ang.sin() * cy);
-        for step in 0..=26 {
+        for step in 0..=24 {
             let t = 0.98 - step as f32 * 0.02;
             let x = (cx + dx * t).round().clamp(0.0, (w - 1) as f32) as u32;
             let y = (cy + dy * t).round().clamp(0.0, (h - 1) as f32) as u32;
@@ -621,75 +624,103 @@ pub fn icon_tile(img: &Bitmap) -> Option<(Color, Color, f32)> {
             let a = img.bgra[idx + 3];
             if a >= 210 {
                 let af = a as f32 / 255.0;
-                let r = (img.bgra[idx + 2] as f32 / af).clamp(0.0, 255.0).round() as u8;
-                let g = (img.bgra[idx + 1] as f32 / af).clamp(0.0, 255.0).round() as u8;
-                let b = (img.bgra[idx] as f32 / af).clamp(0.0, 255.0).round() as u8;
-                samples.push((r, g, b));
+                let col = (
+                    (img.bgra[idx + 2] as f32 / af).clamp(0.0, 255.0).round() as u8,
+                    (img.bgra[idx + 1] as f32 / af).clamp(0.0, 255.0).round() as u8,
+                    (img.bgra[idx] as f32 / af).clamp(0.0, 255.0).round() as u8,
+                );
+                t_min = t_min.min(t);
+                t_max = t_max.max(t);
+                all_samples.push(col);
+                if ang.sin() < 0.0 {
+                    top_samples.push(col);
+                } else {
+                    bot_samples.push(col);
+                }
                 break;
             }
         }
     }
-    if samples.len() < 16 {
+    // Reject icons that don't fill a smooth, consistent circular/rounded outline (e.g. gears, triangles, logos).
+    if all_samples.len() < 28 || (t_max - t_min) > 0.12 {
         return None;
     }
-    let mut clusters: Vec<(u32, u32, u32, u32)> = Vec::new();
-    for (r, g, b) in &samples {
-        let mut matched = false;
-        for c in &mut clusters {
-            let (mr, mg, mb) = (c.0 / c.3, c.1 / c.3, c.2 / c.3);
-            if mr.abs_diff(*r as u32).max(mg.abs_diff(*g as u32)).max(mb.abs_diff(*b as u32)) <= 36 {
-                c.0 += *r as u32;
-                c.1 += *g as u32;
-                c.2 += *b as u32;
-                c.3 += 1;
-                matched = true;
-                break;
+    let dominant = |samples: &[(u8, u8, u8)], min_num: u32, min_den: u32| -> Option<Color> {
+        let mut clusters: Vec<(u32, u32, u32, u32)> = Vec::new();
+        for (r, g, b) in samples {
+            let mut matched = false;
+            for c in &mut clusters {
+                let (mr, mg, mb) = (c.0 / c.3, c.1 / c.3, c.2 / c.3);
+                if mr.abs_diff(*r as u32).max(mg.abs_diff(*g as u32)).max(mb.abs_diff(*b as u32)) <= 36 {
+                    c.0 += *r as u32;
+                    c.1 += *g as u32;
+                    c.2 += *b as u32;
+                    c.3 += 1;
+                    matched = true;
+                    break;
+                }
+            }
+            if !matched {
+                clusters.push((*r as u32, *g as u32, *b as u32, 1));
             }
         }
-        if !matched {
-            clusters.push((*r as u32, *g as u32, *b as u32, 1));
+        let best = clusters.into_iter().max_by_key(|c| c.3)?;
+        if best.3 * min_den < samples.len() as u32 * min_num {
+            return None;
         }
+        Some(Color { r: (best.0 / best.3) as f32 / 255.0, g: (best.1 / best.3) as f32 / 255.0, b: (best.2 / best.3) as f32 / 255.0, a: 1.0 })
+    };
+    if let Some(c) = dominant(&all_samples, 3, 4) {
+        return Some((c, c, 0.0));
     }
-    let best = clusters.into_iter().max_by_key(|c| c.3)?;
-    if best.3 * 5 < samples.len() as u32 * 3 {
-        return None;
+    let (top, bot) = (dominant(&top_samples, 3, 4)?, dominant(&bot_samples, 3, 4)?);
+    Some((top, bot, 0.0))
+}
+
+/// Curated tile background colours for well-known apps.
+pub fn known_tile(id: &str, name: &str) -> Option<(Color, Color, f32)> {
+    use smooth_core::color::rgb;
+    let key = format!("{id} {name}").to_ascii_lowercase();
+    if key.contains("claude") {
+        Some((rgb(0xd97757), rgb(0xc86443), 0.0))
+    } else if key.contains("whatsapp") {
+        Some((rgb(0x25d366), rgb(0x17a84e), 0.0))
+    } else if key.contains("premiere") || key.contains("after effects") || key.contains("aftereffects") || key.contains("photoshop") || key.contains("illustrator") {
+        Some((rgb(0x13135e), rgb(0x080838), 0.0))
+    } else if key.contains("spotify") {
+        Some((rgb(0x1ed760), rgb(0x1ed760), 0.0))
+    } else if key.contains("discord") {
+        Some((rgb(0x5865f2), rgb(0x5865f2), 0.0))
+    } else if key.contains("slack") {
+        Some((rgb(0xffffff), rgb(0xffffff), 0.0))
+    } else if key.contains("steam") {
+        // Matches Steam's vertical gradient: dark navy on top, bright teal-blue on bottom.
+        Some((rgb(0x111d2e), rgb(0x1387b8), 0.0))
+    } else if key.contains("notion") {
+        Some((rgb(0xffffff), rgb(0xf4f4f4), 0.04))
+    } else if key.contains("chatgpt") || key.contains("codex") || key.contains("openai") {
+        Some((rgb(0x22242a), rgb(0x121317), 0.16))
+    } else if key.contains("antigravity") {
+        Some((rgb(0x1d2233), rgb(0x10131d), 0.15))
+    } else if key.contains("edge") || key.contains("msedge") {
+        Some((rgb(0xf4f8fc), rgb(0xdbe5f1), 0.14))
+    } else if key.contains("powershell") || key.contains("terminal") {
+        Some((rgb(0x2472e6), rgb(0x0d3c88), 0.14))
+    } else if key.contains("explorer") {
+        Some((rgb(0xf6f8fb), rgb(0xe1e7ef), 0.14))
+    } else if key.contains("settings") || key.contains("immersivecontrolpanel") {
+        Some((rgb(0x555a66), rgb(0x2e323b), 0.14))
+    } else {
+        None
     }
-    let col = Color { r: (best.0 / best.3) as f32 / 255.0, g: (best.1 / best.3) as f32 / 255.0, b: (best.2 / best.3) as f32 / 255.0, a: 1.0 };
-    Some((col, col, 0.0))
 }
 
 pub fn app_tile(id: &str, name: &str, dark: bool) -> (Color, Color, f32) {
     use smooth_core::color::rgb;
-    let key = format!("{id} {name}").to_ascii_lowercase();
-    if key.contains("claude") {
-        (rgb(0xd97757), rgb(0xc86443), 0.0)
-    } else if key.contains("whatsapp") {
-        (rgb(0x25d366), rgb(0x17a84e), 0.0)
-    } else if key.contains("premiere") || key.contains("after effects") || key.contains("aftereffects") || key.contains("photoshop") || key.contains("illustrator") {
-        (rgb(0x13135e), rgb(0x080838), 0.0)
-    } else if key.contains("spotify") {
-        (rgb(0x1ed760), rgb(0x1ed760), 0.0)
-    } else if key.contains("discord") {
-        (rgb(0x5865f2), rgb(0x5865f2), 0.0)
-    } else if key.contains("slack") {
-        (rgb(0xffffff), rgb(0xffffff), 0.0)
-    } else if key.contains("steam") {
-        (rgb(0x1b467a), rgb(0x0c2142), 0.0)
-    } else if key.contains("notion") {
-        (rgb(0xffffff), rgb(0xf4f4f4), 0.04)
-    } else if key.contains("chatgpt") || key.contains("codex") || key.contains("openai") {
-        (rgb(0x22242a), rgb(0x121317), 0.16)
-    } else if key.contains("antigravity") {
-        (rgb(0x1d2233), rgb(0x10131d), 0.15)
-    } else if key.contains("edge") || key.contains("msedge") {
-        (rgb(0xf4f8fc), rgb(0xdbe5f1), 0.14)
-    } else if key.contains("powershell") || key.contains("terminal") {
-        (rgb(0x2472e6), rgb(0x0d3c88), 0.14)
-    } else if key.contains("explorer") {
-        (rgb(0xf6f8fb), rgb(0xe1e7ef), 0.14)
-    } else if key.contains("settings") || key.contains("immersivecontrolpanel") {
-        (rgb(0x555a66), rgb(0x2e323b), 0.14)
-    } else if dark {
+    if let Some(t) = known_tile(id, name) {
+        return t;
+    }
+    if dark {
         (rgb(0x2a2e38), rgb(0x181a20), 0.14)
     } else {
         (rgb(0xffffff), rgb(0xe8ecf2), 0.14)
@@ -699,14 +730,13 @@ pub fn app_tile(id: &str, name: &str, dark: bool) -> (Color, Color, f32) {
 /// Draws a smooth 3D Liquid-Glass-inspired squircle tile matching modern macOS HIG app icons.
 pub fn draw_tile(p: &Painter, r: Rect, top: Color, bot: Color, pad: f32, draw_inner: impl FnOnce(Rect, f32)) {
     let rad = (r.h * 0.24).max(4.0);
-    let drop = (r.h * 0.035).max(0.8);
-    p.fill(r.offset(0.0, drop), rad, Color::BLACK.alpha(0.24));
+    p.fill(r.offset(0.0, 0.5), rad, Color::BLACK.alpha(0.08));
     p.fill_gradient(r, rad, &[(0.0, top), (0.5, top.mix(bot, 0.5)), (1.0, bot)], false);
     let inset = r.h * pad;
     let inside = if inset > 0.0 { r.inset(inset, inset) } else { r };
     draw_inner(inside, rad);
-    p.fill_gradient(r, rad, &[(0.0, Color::WHITE.alpha(0.22)), (0.38, Color::WHITE.alpha(0.03)), (0.68, Color::BLACK.alpha(0.0)), (1.0, Color::BLACK.alpha(0.22))], false);
-    p.stroke(r, rad, 1.0, Color::WHITE.alpha(0.24));
+    p.fill_gradient(r, rad, &[(0.0, Color::WHITE.alpha(0.18)), (0.38, Color::WHITE.alpha(0.02)), (0.68, Color::BLACK.alpha(0.0)), (1.0, Color::BLACK.alpha(0.16))], false);
+    p.stroke(r, rad, 1.0, Color::WHITE.alpha(0.20));
 }
 
 pub fn draw_sprite(p: &Painter, c: &Palette, d: &Drawn, r: Rect) {
