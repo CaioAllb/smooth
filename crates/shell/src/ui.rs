@@ -752,8 +752,10 @@ pub fn known_tile(id: &str, name: &str) -> Option<(Color, Color, f32)> {
         Some((rgb(0x80f5d2), rgb(0x5ee0ba), 0.0))
     } else if key.contains("sticky notes") || key.contains("notas autoadesivas") {
         Some((rgb(0xf5d400), rgb(0xe0bc00), 0.0))
-    } else if key.contains("powershell") || key.contains("terminal") || key.contains("debuggable") {
+    } else if key.contains("powershell") || key.contains("debuggable") {
         Some((rgb(0x2472e6), rgb(0x0d3c88), 0.14))
+    } else if key.contains("terminal") {
+        Some((rgb(0x2d2d2d), rgb(0x1e1e1e), 0.0))
     } else if key.contains("explorer") || key.contains("explorador") {
         Some((rgb(0xf6f8fb), rgb(0xe1e7ef), 0.14))
     } else if key.contains("settings") || key.contains("immersivecontrolpanel") || key.contains("configurações") {
@@ -805,16 +807,13 @@ pub fn tile_for(id: &str, name: &str, draw: &Drawn, dark: bool) -> (Color, Color
         .unwrap_or_else(|| app_tile(id, name, dark))
 }
 
-pub fn app_tile(id: &str, name: &str, dark: bool) -> (Color, Color, f32) {
+pub fn app_tile(id: &str, name: &str, _dark: bool) -> (Color, Color, f32) {
     use smooth_core::color::rgb;
     if let Some(t) = known_tile(id, name) {
         return t;
     }
-    if dark {
-        (rgb(0x2a2e38), rgb(0x181a20), 0.14)
-    } else {
-        (rgb(0xffffff), rgb(0xe8ecf2), 0.14)
-    }
+    // Clean macOS-style light glass squircle for transparent icons instead of a heavy dark box.
+    (rgb(0xf8fafc), rgb(0xe4e9f0), 0.14)
 }
 
 /// Draws a smooth 3D Liquid-Glass-inspired squircle tile matching modern macOS HIG app icons.
@@ -839,8 +838,10 @@ pub fn draw_sprite(p: &Painter, c: &Palette, d: &Drawn, r: Rect) {
                     None => p.image(b, inside, rad, *o),
                 },
                 Drawn::Letter(n) => {
+                    use smooth_core::color::rgb;
                     let l: String = n.chars().next().unwrap_or('?').to_uppercase().collect();
-                    p.text(&l, r, Ui::style(r.h * 0.48, 600, c.text, Align::Center));
+                    let col = if top.luminance() > 0.45 { rgb(0x181a20) } else { rgb(0xf5f7fa) };
+                    p.text(&l, r, Ui::style(r.h * 0.48, 600, col, Align::Center));
                 }
                 _ => draw_sprite(p, c, inner, inside),
             });
