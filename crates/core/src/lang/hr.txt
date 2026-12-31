@@ -964,3 +964,5 @@ Center = Center
 None = None
 Coloured symbols = Coloured symbols
 Use each service's brand colour instead of monochrome = Use each service's brand colour instead of monochrome
+Top menu bar = Top menu bar
+Slim glass bar at the top with status, AI limits, search and clock = Slim glass bar at the top with status, AI limits, search and clock

@@ -19,6 +19,102 @@ use smooth_platform::tray::Pace;
 
 pub const H: f32 = 40.0;
 pub const PILL_H: f32 = 46.0;
+pub const TOP_BAR_H: f32 = 28.0;
+
+/// Slim macOS-style translucent menu bar rendered at the top edge when `bar.top_bar` is enabled.
+/// Shows compact AI limits, weather, battery, Wi-Fi, volume, search, quick settings, and clock on the right.
+pub fn top_bar(ui: &mut Ui) {
+    let (st, c) = (ui.st, ui.c);
+    let area = ui.p.area();
+    ui.p.fill(rect(0.0, area.h - 1.0, area.w, 1.0), 0.0, c.rim.alpha(0.35));
+
+    let mut x = area.w - 10.0;
+    let h = area.h;
+    let mut take = |w: f32, gap: f32| -> Rect {
+        x -= w;
+        let r = rect(x, 2.0, w, h - 4.0);
+        x -= gap;
+        r
+    };
+
+    // Date & Clock (rightmost, like macOS)
+    let date = st.bar_date(DateShows::Day);
+    let time = st.bar_clock(st.now);
+    let label = if date.is_empty() { time } else { format!("{date}  {time}") };
+    let tw = ui.p.measure(&label, 12.5, 500) + 12.0;
+    let cr = take(tw, 6.0);
+    ui.spot(cr, tr("Home"), 6.0, Act::Toggle(What::Home));
+    ui.center(&label, cr, 12.5, 500, c.text);
+
+    // Quick settings / Control Center icon
+    let qr = take(26.0, 4.0);
+    ui.spot(qr, tr("Quick settings"), 6.0, Act::Toggle(What::Quick(Quick::Main)));
+    ui.p.icon(g::SLIDERS, qr, 13.5, c.text);
+
+    // Search icon
+    let sr = take(26.0, 4.0);
+    ui.spot(sr, tr("Search"), 6.0, Act::Toggle(What::Start));
+    ui.p.icon(g::SEARCH, sr, 13.5, c.text);
+
+    // Wi-Fi / Network
+    let nr = take(26.0, 4.0);
+    ui.spot(nr, tr("Network"), 6.0, Act::Toggle(What::Quick(Quick::Wifi)));
+    let (ng, nc) = if st.net.flight { (g::AIRPLANE, c.text) } else { (net_glyph(st), if st.net.online { c.text } else { c.dim }) };
+    ui.p.icon(ng, nr, 14.0, nc);
+
+    // Volume
+    let vr = take(26.0, 6.0);
+    ui.spot(vr, tr("Sound"), 6.0, Act::Toggle(What::Quick(Quick::Sound)));
+    ui.p.icon(volume_glyph(st), vr, 14.0, if st.sound.muted { c.dim } else { c.text });
+
+    // Battery (only on devices with a battery)
+    if let Some(b) = &st.battery {
+        let pct = smooth_core::i18n::percent(b.percent);
+        let bw = 20.0 + ui.p.measure(&pct, 12.0, 500) + 10.0;
+        let br = take(bw, 8.0);
+        ui.spot(br, tr("Power"), 6.0, Act::Toggle(What::Quick(Quick::Power)));
+        let icon_r = rect(br.x + 4.0, br.y, 18.0, br.h);
+        ui.p.icon(battery_glyph(b), icon_r, 15.5, battery_color(b, &c, c.text));
+        ui.text(&pct, rect(icon_r.right() + 2.0, br.y, bw - 22.0, br.h), 12.0, 500, c.text);
+    }
+
+    // Weather
+    if let Some(w) = &st.weather {
+        let deg = degrees(st, w.temp);
+        let ww = 18.0 + ui.p.measure(&deg, 12.0, 500) + 10.0;
+        let wr = take(ww, 8.0);
+        ui.spot(wr, tr("Weather"), 6.0, Act::Toggle(What::Weather));
+        ui.center(sky_glyph(w.sky, w.day), rect(wr.x + 2.0, wr.y, 18.0, wr.h), 13.0, 400, c.text);
+        ui.text(&deg, rect(wr.x + 20.0, wr.y, ww - 22.0, wr.h), 12.0, 500, c.text);
+    }
+
+    // Compact AI limits (logo inside ring + %)
+    let ai_cfg = &st.cfg.ai;
+    let plans: Vec<_> = on_bar(st).filter(|(_, w)| !w.is_empty()).collect();
+    if !plans.is_empty() {
+        let mut total_w = 8.0;
+        let items: Vec<_> = plans
+            .into_iter()
+            .map(|(p, windows)| {
+                let pct = percent(ai_cfg.shown(windows[0].used / 100.0));
+                let w = 22.0 + 4.0 + ui.p.measure(&pct, 11.5, 600);
+                total_w += w + 8.0;
+                (p, windows, pct, w)
+            })
+            .collect();
+        let ar = take(total_w - 2.0, 8.0);
+        ui.spot(ar, tr("AI limits"), 6.0, Act::Toggle(What::Widget(Island::Ai)));
+        let mut ax = ar.x + 4.0;
+        for (p, windows, pct, w) in items {
+            let rr = rect(ax, ar.y, 20.0, ar.h);
+            limit_rings(ui, rr, &windows, 8.5, 2.0, c.accent);
+            let col = if ai_cfg.colour_icons { super::marks::color(&p.maker).unwrap_or(c.text) } else { c.text };
+            super::marks::draw(ui.p, &p.maker, rr.center(9.5, 9.5), col);
+            ui.text(&pct, rect(rr.right() + 4.0, ar.y, w - 24.0, ar.h), 11.5, 600, c.text);
+            ax += w + 8.0;
+        }
+    }
+}
 pub const SLOT: f32 = 42.0;
 /// The sprite of the mark, among those of the apps, and the picture for it among the chosen ones.
 pub const START: &str = "start:";

@@ -511,6 +511,8 @@ pub struct Bar {
     pub round_icons: bool,
     /// Frame taskbar app icons in 3D Liquid Glass rounded squares (enabled by default).
     pub squircle_icons: bool,
+    /// Show a slim macOS-style translucent menu bar at the top edge (with AI limits, status icons, search, and clock).
+    pub top_bar: bool,
     /// Behind the apps.
     pub recycle_bin: bool,
     pub middle_click_closes: bool,
@@ -1164,6 +1166,7 @@ impl Default for Bar {
             hop: true,
             round_icons: false,
             squircle_icons: true,
+            top_bar: false,
             recycle_bin: false,
             middle_click_closes: false,
             several: Several::Next,

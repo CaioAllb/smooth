@@ -57,6 +57,8 @@ pub enum What {
     Tip(String),
     /// A notification on a card in a corner of the screen.
     Note,
+    /// Optional slim macOS-style translucent menu bar at the top edge.
+    TopBar,
     Settings(Page),
     Welcome(u8),
 }
