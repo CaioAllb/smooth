@@ -139,7 +139,7 @@ pub fn top_bar(ui: &mut Ui) {
                 let lw = (ui.p.measure(&label, 12.0, 500) + 26.0).min(max_w);
                 let r = put(lw, 6.0);
                 ui.spot(r, &label, 6.0, Act::Toggle(What::Home));
-                ui.p.icon(if st.track.is_some() { g::SOUND } else { g::HOME }, rect(r.x + 4.0, r.y, 16.0, r.h), 12.5, c.accent);
+                ui.p.icon(if st.track.is_some() { volume_glyph(st) } else { g::HOME }, rect(r.x + 4.0, r.y, 16.0, r.h), 12.5, c.accent);
                 ui.text(&label, rect(r.x + 22.0, r.y, r.w - 26.0, r.h), 12.0, 500, c.text);
             }
             Island::Memory => {
