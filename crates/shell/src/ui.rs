@@ -704,8 +704,8 @@ pub fn known_tile(id: &str, name: &str) -> Option<(Color, Color, f32)> {
     } else if key.contains("telegram") {
         Some((rgb(0x29a9eb), rgb(0x1b8ec9), 0.0))
     } else if key.contains("steam") {
-        // Matches Steam's vertical gradient: dark navy on top, bright teal-blue on bottom.
-        Some((rgb(0x111d2e), rgb(0x1387b8), 0.0))
+        // Matches Steam's vertical gradient: deep navy on top, bright teal-blue on bottom.
+        Some((rgb(0x0b1628), rgb(0x137bb5), 0.0))
     } else if key.contains("xbox") {
         Some((rgb(0x1ee61e), rgb(0x10a810), 0.0))
     } else if key.contains("notion") {
@@ -714,8 +714,10 @@ pub fn known_tile(id: &str, name: &str) -> Option<(Color, Color, f32)> {
         Some((rgb(0x080808), rgb(0x000000), 0.12))
     } else if key.contains("antigravity") {
         Some((rgb(0x1d2233), rgb(0x10131d), 0.15))
-    } else if key.contains("edge") || key.contains("msedge") || key.contains("chrome") || key.contains("google drive") {
+    } else if key.contains("edge") || key.contains("msedge") || key.contains("chrome") || key.contains("google drive") || key.contains("copilot") {
         Some((rgb(0xffffff), rgb(0xf0f4f8), 0.14))
+    } else if key.contains("diagnóstico") || key.contains("memory diagnostic") {
+        Some((rgb(0xf4f6f9), rgb(0xe2e7ee), 0.12))
     } else if key.contains("microsoft store") || key.contains("icloud") && !key.contains("password") && !key.contains("senha") {
         Some((rgb(0xffffff), rgb(0xf2f4f8), 0.0))
     } else if key.contains("icloud") {
@@ -750,7 +752,7 @@ pub fn known_tile(id: &str, name: &str) -> Option<(Color, Color, f32)> {
         Some((rgb(0x80f5d2), rgb(0x5ee0ba), 0.0))
     } else if key.contains("sticky notes") || key.contains("notas autoadesivas") {
         Some((rgb(0xf5d400), rgb(0xe0bc00), 0.0))
-    } else if key.contains("powershell") || key.contains("terminal") {
+    } else if key.contains("powershell") || key.contains("terminal") || key.contains("debuggable") {
         Some((rgb(0x2472e6), rgb(0x0d3c88), 0.14))
     } else if key.contains("explorer") || key.contains("explorador") {
         Some((rgb(0xf6f8fb), rgb(0xe1e7ef), 0.14))
@@ -759,6 +761,38 @@ pub fn known_tile(id: &str, name: &str) -> Option<(Color, Color, f32)> {
     } else {
         None
     }
+}
+
+/// Finds the normalized bounding box `(x0, y0, x1, y1)` of opaque pixels so
+/// full-bleed Windows icons (like Creative Cloud, CS2, Adobe, etc.) can be
+/// trimmed of transparent margins and fill the squircle without double borders.
+fn opaque_bounds(img: &Bitmap) -> Option<(f32, f32, f32, f32)> {
+    let (w, h) = (img.w, img.h);
+    if w < 8 || h < 8 || img.bgra.len() != (w * h * 4) as usize {
+        return None;
+    }
+    let (mut x0, mut y0, mut x1, mut y1) = (w, h, 0u32, 0u32);
+    for y in 0..h {
+        let row = (y * w * 4) as usize;
+        for x in 0..w {
+            if img.bgra[row + (x * 4) as usize + 3] >= 128 {
+                x0 = x0.min(x);
+                y0 = y0.min(y);
+                x1 = x1.max(x);
+                y1 = y1.max(y);
+            }
+        }
+    }
+    if x1 <= x0 || y1 <= y0 {
+        return None;
+    }
+    let (fx0, fy0) = (x0 as f32 / w as f32, y0 as f32 / h as f32);
+    let (fx1, fy1) = ((x1 + 1) as f32 / w as f32, (y1 + 1) as f32 / h as f32);
+    // Only trim when there is genuine transparent margin and the shape is roughly square.
+    if (fx1 - fx0) < 0.65 || (fy1 - fy0) < 0.65 {
+        return None;
+    }
+    Some((fx0, fy0, fx1, fy1))
 }
 
 /// Shared tile resolver used by both the taskbar and Start menu.
@@ -791,8 +825,8 @@ pub fn draw_tile(p: &Painter, r: Rect, top: Color, bot: Color, pad: f32, draw_in
     let inset = r.h * pad;
     let inside = if inset > 0.0 { r.inset(inset, inset) } else { r };
     draw_inner(inside, rad);
-    p.fill_gradient(r, rad, &[(0.0, Color::WHITE.alpha(0.18)), (0.38, Color::WHITE.alpha(0.02)), (0.68, Color::BLACK.alpha(0.0)), (1.0, Color::BLACK.alpha(0.16))], false);
-    p.stroke(r, rad, 1.0, Color::WHITE.alpha(0.20));
+    p.fill_gradient(r, rad, &[(0.0, Color::WHITE.alpha(0.10)), (0.36, Color::WHITE.alpha(0.01)), (0.68, Color::BLACK.alpha(0.0)), (1.0, Color::BLACK.alpha(0.10))], false);
+    p.stroke(r, rad, 1.0, Color::WHITE.alpha(0.18));
 }
 
 pub fn draw_sprite(p: &Painter, c: &Palette, d: &Drawn, r: Rect) {
@@ -800,7 +834,10 @@ pub fn draw_sprite(p: &Painter, c: &Palette, d: &Drawn, r: Rect) {
         Drawn::Icon(b, o) => p.image_fit(b, r, *o),
         Drawn::Tile(inner, top, bot, pad) => {
             draw_tile(p, r, *top, *bot, *pad, |inside, rad| match inner.as_ref() {
-                Drawn::Icon(b, o) if *pad == 0.0 => p.image(b, inside, rad, *o),
+                Drawn::Icon(b, o) if *pad == 0.0 => match opaque_bounds(b) {
+                    Some(bounds) => p.image_crop(b, inside, rad, *o, bounds),
+                    None => p.image(b, inside, rad, *o),
+                },
                 Drawn::Letter(n) => {
                     let l: String = n.chars().next().unwrap_or('?').to_uppercase().collect();
                     p.text(&l, r, Ui::style(r.h * 0.48, 600, c.text, Align::Center));
