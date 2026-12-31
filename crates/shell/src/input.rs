@@ -1025,13 +1025,45 @@ impl App {
         let start = edge.turn((s.rect.x, s.rect.y)).0;
         // In the order of the icons, which can be from right to left.
         let way = if crate::layout::mirrored(&self.st) { -1.0 } else { 1.0 };
-        let all: Vec<_> = s.page.out.spots.iter().filter_map(|p| Some((p, p.drag.as_ref()?, p.act.app()?))).collect();
+        let all: Vec<_> = s
+            .page
+            .out
+            .spots
+            .iter()
+            .filter_map(|p| {
+                let k = p.drag.as_ref()?;
+                let id = p.act.app().or_else(|| smooth_core::start::parse_bar_id(k).map(|_| k.as_str()))?;
+                Some((p, k, id))
+            })
+            .collect();
         let Some(from) = all.iter().position(|c| *c.1 == key) else { return };
         let centres: Vec<(String, f32)> = all.iter().map(|(p, _, id)| (id.to_string(), way * (edge.turn(p.r.center_point()).0 + start))).collect();
         // Not over the Start button or another island.
         let at = way * (way * x).clamp(centres[0].1, centres[centres.len() - 1].1) - start;
         let _ = self.screens[n].with(&self.st, self.motion, Slot::Bar(Island::Apps), |_, s| s.page.carry(edge, &key, at, scale));
-        // The others make room.
+        // Holding a non-folder app directly over the center of another app or folder arms folder creation.
+        let dragged_id = centres[from].0.clone();
+        let over = if smooth_core::start::parse_bar_id(&dragged_id).is_some() {
+            None
+        } else {
+            let slot_gap = if centres.len() > 1 { (centres[1].1 - centres[0].1).abs().max(32.0) } else { 40.0 };
+            let threshold = slot_gap * 0.30;
+            centres
+                .iter()
+                .enumerate()
+                .filter(|(idx, (id, _))| *idx != from && id != &dragged_id)
+                .min_by(|a, b| (a.1 .1 - way * x).abs().total_cmp(&(b.1 .1 - way * x).abs()))
+                .filter(|(_, (_, cx))| (cx - way * x).abs() <= threshold)
+                .map(|(_, (id, _))| id.clone())
+        };
+        if self.st.bar_group_target != over {
+            self.st.bar_group_target = over;
+            self.dirty |= topic::APPS;
+        }
+        if self.st.bar_group_target.is_some() {
+            return;
+        }
+        // The others make room when reordering near the gaps between icons.
         let to = drop_index(&centres.iter().map(|c| c.1).collect::<Vec<_>>(), from, way * x);
         // The windows of an app stay together.
         if centres[to].0 != centres[from].0 {
@@ -1042,8 +1074,51 @@ impl App {
             }
         }
     }
-    fn drop_app(&mut self, n: usize, _id: &str) {
+    fn drop_app(&mut self, n: usize, id: &str) {
         let _ = self.screens[n].with(&self.st, self.motion, Slot::Bar(Island::Apps), |_, s| s.page.held = None);
+        if let Some(target) = self.st.bar_group_target.take() {
+            if smooth_core::start::parse_bar_id(id).is_none() && target != id {
+                use smooth_core::start::{bar_id, parse_bar_id, Pin, Tile};
+                let mut sp = self.st.start_pins();
+                if !sp.0.iter().any(|p| p.matches(&Tile::App(id.into()))) {
+                    sp.0.push(Pin::App(id.into()));
+                }
+                let target_tile = if let Some(fid) = parse_bar_id(&target) {
+                    Tile::Folder(fid)
+                } else {
+                    if !sp.0.iter().any(|p| p.matches(&Tile::App(target.clone()))) {
+                        sp.0.push(Pin::App(target.clone()));
+                    }
+                    Tile::App(target.clone())
+                };
+                if sp.group(&Tile::App(id.into()), &target_tile, tr("New folder")) {
+                    let folder_key = if let Tile::Folder(fid) = target_tile {
+                        Some(bar_id(fid))
+                    } else {
+                        sp.0.iter().find_map(|p| match p {
+                            Pin::Folder(f) if f.apps.contains(&id.to_string()) && f.apps.contains(&target) => Some(bar_id(f.id)),
+                            _ => None,
+                        })
+                    };
+                    let mut bar = self.st.pins().to_vec();
+                    if let Some(fk) = folder_key {
+                        if let Some(pos) = bar.iter().position(|p| p == &target) {
+                            bar[pos] = fk;
+                        } else if !bar.contains(&fk) {
+                            bar.push(fk);
+                        }
+                        bar.retain(|p| p != id);
+                    }
+                    self.set(|c| {
+                        c.bar.start_pins = Some(sp);
+                        c.bar.pins = Some(bar);
+                    });
+                    self.windows();
+                    self.dirty |= topic::APPS;
+                    return;
+                }
+            }
+        }
         self.dirty |= topic::APPS;
         let pins: Vec<String> = self.st.order.iter().filter(|o| self.st.pins().contains(o)).cloned().collect();
         if pins != self.st.pins() {

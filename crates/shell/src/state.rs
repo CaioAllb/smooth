@@ -755,6 +755,8 @@ pub struct State {
     /// The folders that are open in the list of all apps.
     pub open_folders: std::collections::BTreeSet<String>,
     pub pin_drag: Option<smooth_core::start::Drag>,
+    /// Target app or folder id (`folder:<id>`) while dragging an app over it on the taskbar to group.
+    pub bar_group_target: Option<String>,
     /// What the list of copied things shows, and which part of them.
     pub clips: Vec<u64>,
     pub sort: Sort,
@@ -951,6 +953,7 @@ impl State {
             start_folder: None,
             open_folders: Default::default(),
             pin_drag: None,
+            bar_group_target: None,
             clips: vec![],
             sort: Sort::All,
             selected: 0,

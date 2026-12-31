@@ -1102,7 +1102,11 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
                 }
             };
             ui.out.sprites.push(Sprite { key: key.clone(), r: icon, draw, badge, magnify: true });
-            if alert {
+            if st.bar_group_target.as_deref() == Some(t.id.as_str()) {
+                let hi = cell(r, edge, 38.0, 36.0);
+                ui.p.fill(hi, 12.0, c.accent.alpha(0.26));
+                ui.p.stroke(hi, 12.0, 1.5, c.accent.alpha(0.8));
+            } else if alert {
                 ui.p.fill(cell(r, edge, 36.0, 34.0), 11.0, c.warn.alpha(0.22));
             }
             if let Some(p) = progress {
