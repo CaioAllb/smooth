@@ -969,3 +969,7 @@ Top menu bar = Top menu bar
 Slim glass bar at the top with status, AI limits, search and clock = Slim glass bar at the top with status, AI limits, search and clock
 Active downloads = Active downloads
 Show Steam and browser downloads live in the pill = Show Steam and browser downloads live in the pill
+Desktops = Desktops
+Top bar = Top bar
+Show Steam and browser downloads live in the pill or top bar = Show Steam and browser downloads live in the pill or top bar
+Both = Both

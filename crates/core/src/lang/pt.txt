@@ -965,3 +965,7 @@ Top menu bar = Barra superior
 Slim glass bar at the top with status, AI limits, search and clock = Barra fina de vidro no topo com status, limites de IA, busca e relógio
 Active downloads = Downloads ativos
 Show Steam and browser downloads live in the pill = Mostra downloads da Steam e do navegador ao vivo na pílula
+Desktops = Áreas de trabalho
+Top bar = Barra superior
+Show Steam and browser downloads live in the pill or top bar = Mostrar downloads da Steam e do navegador ao vivo na pílula ou barra superior
+Both = Ambos
