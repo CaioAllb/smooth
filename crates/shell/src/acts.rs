@@ -990,7 +990,12 @@ impl App {
     pub fn arrange(&mut self, f: impl FnOnce(&mut StartPins)) {
         let mut pins = self.st.start_pins();
         f(&mut pins);
-        self.set(|c| c.bar.start_pins = Some(pins));
+        self.set(|c| {
+            if let Some(bar) = c.bar.pins.as_mut() {
+                bar.retain(|k| smooth_core::start::parse_bar_id(k).is_none_or(|id| pins.folder(id).is_some()));
+            }
+            c.bar.start_pins = Some(pins);
+        });
         if self.st.start_folder.is_some() && self.st.start_folder().is_none() {
             self.show_folder(None);
         }

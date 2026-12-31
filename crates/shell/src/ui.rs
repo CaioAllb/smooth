@@ -209,6 +209,8 @@ pub enum Drawn {
     Squares,
     /// Framed inside a 3D Liquid Glass squircle tile (top, bottom, padding ratio).
     Tile(Box<Drawn>, Color, Color, f32),
+    /// A miniature 2x2 grid of app icons inside a rounded folder plate.
+    Folder(Vec<Option<Rc<Bitmap>>>),
 }
 impl Drawn {
     /// Whether it is the sign of Start, which turns while that is open.
@@ -224,6 +226,7 @@ impl PartialEq for Drawn {
             (Drawn::Dot(a), Drawn::Dot(b)) => a == b,
             (Drawn::Mark, Drawn::Mark) | (Drawn::Squares, Drawn::Squares) => true,
             (Drawn::Tile(a, t1, b1, p1), Drawn::Tile(b, t2, b2, p2)) => a == b && t1 == t2 && b1 == b2 && p1 == p2,
+            (Drawn::Folder(a), Drawn::Folder(b)) => a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.as_ref().zip(y.as_ref()).map_or(x.is_none() && y.is_none(), |(x, y)| Rc::ptr_eq(x, y))),
             _ => false,
         }
     }
@@ -847,6 +850,21 @@ pub fn draw_sprite(p: &Painter, c: &Palette, d: &Drawn, r: Rect) {
             });
         }
         Drawn::Letter(n) => letter(p, c, n, r),
+        Drawn::Folder(icons) => {
+            let rad = (r.h * 0.24).max(4.0);
+            plate(p, c, r, rad, c.card.mix(c.track, 0.35));
+            let s = r.h * 0.34;
+            let gap = r.h * 0.08;
+            let off = (s + gap) * 0.5;
+            let slots = [(-off, -off), (off, -off), (-off, off), (off, off)];
+            for (icon, (dx, dy)) in icons.iter().take(4).zip(slots) {
+                let q = r.center(s, s).offset(dx, dy);
+                match icon {
+                    Some(b) => p.image_fit(b, q, 1.0),
+                    None => p.fill(q, s * 0.25, c.track),
+                }
+            }
+        }
         Drawn::Dot(col) => p.fill(r, r.h / 2.0, *col),
         // Four drops around a point, or four squares; the same in every language.
         Drawn::Mark | Drawn::Squares => {

@@ -2791,6 +2791,10 @@ impl App {
                     jobs::recent(&self.link, self.st.cfg.search.recent_since);
                 }
             }
+            What::StartFolder(id) => {
+                self.st.start_folder = Some(*id);
+                self.set_field(None);
+            }
             What::Clips => self.open_clips(),
             What::Home | What::Calendar => {
                 // Without the music card there would be no button to leave them.

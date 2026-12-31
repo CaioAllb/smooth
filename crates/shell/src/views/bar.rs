@@ -998,6 +998,10 @@ pub struct AppButton {
 }
 pub fn button(st: &State, t: &smooth_core::tasks::Task) -> AppButton {
     let id = t.id.clone();
+    if let Some(fid) = smooth_core::start::parse_bar_id(&id) {
+        let name = st.cfg.bar.start_pins.as_ref().and_then(|p| p.folder(fid)).map_or_else(|| tr("Folder").into(), |f| f.name.clone());
+        return AppButton { name, act: Act::Open(What::StartFolder(fid)), key: id, menu: Act::Open(What::Menu(Menu::StartFolder(fid))) };
+    }
     match st.one(t) {
         Some(w) => AppButton { name: w.title.clone(), act: Act::One(id.clone(), w.hwnd), key: st.icon_of(&id, w.hwnd), menu: Act::Open(What::Menu(Menu::One(id, w.hwnd))) },
         None => AppButton { name: st.app_name(&id), act: Act::App(id.clone()), key: id.clone(), menu: Act::Open(What::Menu(Menu::App(id))) },
@@ -1082,15 +1086,20 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
                 _ => String::new(),
             };
             let icon = place(r, icon, edge);
-            let draw = match st.app_icon(&t.id) {
-                Some(b) => Drawn::Icon(b, 1.0),
-                None => Drawn::Letter(name.clone()),
-            };
-            let draw = if st.cfg.bar.squircle_icons {
-                let (top, bot, pad) = tile_for(&t.id, &name, &draw, c.dark);
-                Drawn::Tile(Box::new(draw), top, bot, pad)
+            let draw = if let Some(fid) = smooth_core::start::parse_bar_id(&t.id) {
+                let icons = st.cfg.bar.start_pins.as_ref().and_then(|p| p.folder(fid)).map(|f| f.apps.iter().take(4).map(|a| st.app_icon(a)).collect()).unwrap_or_default();
+                Drawn::Folder(icons)
             } else {
-                draw
+                let base = match st.app_icon(&t.id) {
+                    Some(b) => Drawn::Icon(b, 1.0),
+                    None => Drawn::Letter(name.clone()),
+                };
+                if st.cfg.bar.squircle_icons {
+                    let (top, bot, pad) = tile_for(&t.id, &name, &base, c.dark);
+                    Drawn::Tile(Box::new(base), top, bot, pad)
+                } else {
+                    base
+                }
             };
             ui.out.sprites.push(Sprite { key: key.clone(), r: icon, draw, badge, magnify: true });
             if alert {
