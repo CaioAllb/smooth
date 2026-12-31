@@ -199,10 +199,6 @@ pub fn draw(ui: &mut Ui) {
             list.cut_bottom(6.0);
         }
         let rows = rows(st, on);
-        if on == Tab::Notes && rows > 0 {
-            ui.button(list.cut_bottom(28.0).center(170.0, 28.0), None, tr("Clear everything"), Kind::Quiet, Act::NotesClear);
-            list.cut_bottom(6.0);
-        }
         if rows == 0 {
             match on {
                 Tab::Stash => ui.empty(list, g::STASH, tr("Nothing here yet"), tr("What you copy waits here for you")),
@@ -747,7 +743,7 @@ mod tests {
         st.notes = notes(5);
         let out = easel.draw(&st, ctx, size(&st, ctx), draw);
         let (list, total) = out.body.unwrap();
-        assert!(clear(&out).unwrap().y >= list.bottom());
+        assert!(clear(&out).unwrap().bottom() <= list.y);
         assert!(clear(&easel.draw(&st, ctx, (list.w, total), body)).is_none(), "one is enough");
     }
     #[test]

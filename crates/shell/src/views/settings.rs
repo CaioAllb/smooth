@@ -1454,6 +1454,7 @@ mod tests {
             "pill.quiet",
             "search.own",
             "search.hidden",
+            "search.recent_since",
             "alerts.muted",
             "alerts.no_flash",
             "weather.town",
