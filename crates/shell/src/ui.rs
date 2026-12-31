@@ -650,6 +650,10 @@ pub fn draw_sprite(p: &Painter, c: &Palette, d: &Drawn, r: Rect) {
         Drawn::Tile(inner, top, bot, pad) => {
             draw_tile(p, r, *top, *bot, *pad, |inside, rad| match inner.as_ref() {
                 Drawn::Icon(b, o) if *pad == 0.0 => p.image(b, inside, rad, *o),
+                Drawn::Letter(n) => {
+                    let l: String = n.chars().next().unwrap_or('?').to_uppercase().collect();
+                    p.text(&l, r, Ui::style(r.h * 0.48, 600, c.text, Align::Center));
+                }
                 _ => draw_sprite(p, c, inner, inside),
             });
         }
