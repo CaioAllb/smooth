@@ -685,34 +685,90 @@ pub fn known_tile(id: &str, name: &str) -> Option<(Color, Color, f32)> {
         Some((rgb(0xd97757), rgb(0xc86443), 0.0))
     } else if key.contains("whatsapp") {
         Some((rgb(0x25d366), rgb(0x17a84e), 0.0))
-    } else if key.contains("premiere") || key.contains("after effects") || key.contains("aftereffects") || key.contains("photoshop") || key.contains("illustrator") {
-        Some((rgb(0x13135e), rgb(0x080838), 0.0))
+    } else if key.contains("illustrator") {
+        Some((rgb(0x330000), rgb(0x1a0000), 0.0))
+    } else if key.contains("photoshop") {
+        Some((rgb(0x001e36), rgb(0x001020), 0.0))
+    } else if key.contains("premiere") || key.contains("after effects") || key.contains("aftereffects") || key.contains("media encoder") {
+        Some((rgb(0x00005b), rgb(0x000038), 0.0))
+    } else if key.contains("creative cloud") {
+        Some((rgb(0xff2b6a), rgb(0x7a3eff), 0.0))
     } else if key.contains("spotify") {
         Some((rgb(0x1ed760), rgb(0x1ed760), 0.0))
     } else if key.contains("discord") {
         Some((rgb(0x5865f2), rgb(0x5865f2), 0.0))
     } else if key.contains("slack") {
         Some((rgb(0xffffff), rgb(0xffffff), 0.0))
+    } else if key.contains("skype") {
+        Some((rgb(0x00aff0), rgb(0x0093d5), 0.0))
+    } else if key.contains("telegram") {
+        Some((rgb(0x29a9eb), rgb(0x1b8ec9), 0.0))
     } else if key.contains("steam") {
         // Matches Steam's vertical gradient: dark navy on top, bright teal-blue on bottom.
         Some((rgb(0x111d2e), rgb(0x1387b8), 0.0))
+    } else if key.contains("xbox") {
+        Some((rgb(0x1ee61e), rgb(0x10a810), 0.0))
     } else if key.contains("notion") {
         Some((rgb(0xffffff), rgb(0xf4f4f4), 0.04))
     } else if key.contains("chatgpt") || key.contains("codex") || key.contains("openai") {
-        Some((rgb(0x22242a), rgb(0x121317), 0.16))
+        Some((rgb(0x080808), rgb(0x000000), 0.12))
     } else if key.contains("antigravity") {
         Some((rgb(0x1d2233), rgb(0x10131d), 0.15))
-    } else if key.contains("edge") || key.contains("msedge") {
-        Some((rgb(0xf4f8fc), rgb(0xdbe5f1), 0.14))
+    } else if key.contains("edge") || key.contains("msedge") || key.contains("chrome") || key.contains("google drive") {
+        Some((rgb(0xffffff), rgb(0xf0f4f8), 0.14))
+    } else if key.contains("microsoft store") || key.contains("icloud") && !key.contains("password") && !key.contains("senha") {
+        Some((rgb(0xffffff), rgb(0xf2f4f8), 0.0))
+    } else if key.contains("icloud") {
+        Some((rgb(0x1a1a1d), rgb(0x0c0c0e), 0.0))
+    } else if key.contains("bitwarden") {
+        Some((rgb(0x175ddc), rgb(0x1149b5), 0.06))
+    } else if key.contains("blip") {
+        Some((rgb(0x6814ff), rgb(0x5200e0), 0.0))
+    } else if key.contains("click to do") {
+        Some((rgb(0x0e86e8), rgb(0x0762ba), 0.0))
+    } else if key.contains("counter-strike") {
+        Some((rgb(0xe38717), rgb(0xc46d0c), 0.0))
+    } else if key.contains("curseforge") || key.contains("yourbrain") || key.contains("slick") || key.contains("perssua") || key.contains("among us") {
+        Some((rgb(0x0a0a0a), rgb(0x040404), 0.0))
+    } else if key.contains("epic games") || key.contains("medal") || key.contains("tailscale") || key.contains("artlist") {
+        Some((rgb(0x1a1a1c), rgb(0x0f0f11), 0.0))
+    } else if key.contains("obs studio") || key.contains("droidcam") {
+        Some((rgb(0x161618), rgb(0x0a0a0c), 0.0))
+    } else if key.contains("teamspeak") || key.contains("dead by daylight") {
+        Some((rgb(0x162030), rgb(0x0c121c), 0.0))
+    } else if key.contains("disney") {
+        Some((rgb(0x041226), rgb(0x086070), 0.0))
+    } else if key.contains("flow download") {
+        Some((rgb(0x5345a8), rgb(0x3b2f80), 0.0))
+    } else if key.contains("malwarebytes") {
+        Some((rgb(0x0a53f2), rgb(0x0638c7), 0.0))
+    } else if key.contains("minecraft") {
+        Some((rgb(0x56a82d), rgb(0x418820), 0.0))
+    } else if key.contains("op.gg") {
+        Some((rgb(0x6b2cf5), rgb(0x5018cf), 0.0))
+    } else if key.contains("streamlabs") {
+        Some((rgb(0x80f5d2), rgb(0x5ee0ba), 0.0))
+    } else if key.contains("sticky notes") || key.contains("notas autoadesivas") {
+        Some((rgb(0xf5d400), rgb(0xe0bc00), 0.0))
     } else if key.contains("powershell") || key.contains("terminal") {
         Some((rgb(0x2472e6), rgb(0x0d3c88), 0.14))
-    } else if key.contains("explorer") {
+    } else if key.contains("explorer") || key.contains("explorador") {
         Some((rgb(0xf6f8fb), rgb(0xe1e7ef), 0.14))
-    } else if key.contains("settings") || key.contains("immersivecontrolpanel") {
+    } else if key.contains("settings") || key.contains("immersivecontrolpanel") || key.contains("configurações") {
         Some((rgb(0x555a66), rgb(0x2e323b), 0.14))
     } else {
         None
     }
+}
+
+/// Shared tile resolver used by both the taskbar and Start menu.
+pub fn tile_for(id: &str, name: &str, draw: &Drawn, dark: bool) -> (Color, Color, f32) {
+    known_tile(id, name)
+        .or_else(|| match draw {
+            Drawn::Icon(b, _) => icon_tile(b),
+            _ => None,
+        })
+        .unwrap_or_else(|| app_tile(id, name, dark))
 }
 
 pub fn app_tile(id: &str, name: &str, dark: bool) -> (Color, Color, f32) {

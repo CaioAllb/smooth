@@ -181,7 +181,19 @@ fn recent(st: &State) -> usize {
 }
 
 fn app_icon(ui: &Ui, r: Rect, id: &str) {
-    ui.picture(&IconRef::App(id.into()), r);
+    if !ui.p.sees(r) {
+        return;
+    }
+    if !ui.st.cfg.bar.squircle_icons {
+        return ui.picture(&IconRef::App(id.into()), r);
+    }
+    let name = ui.st.app_name(id);
+    let draw = match ui.st.app_icon(id) {
+        Some(b) => Drawn::Icon(b, 1.0),
+        None => Drawn::Letter(name.clone()),
+    };
+    let (top, bot, pad) = tile_for(id, &name, &draw, ui.c.dark);
+    draw_sprite(ui.p, &ui.c, &Drawn::Tile(Box::new(draw), top, bot, pad), r);
 }
 
 /// Centre incomplete rows and let a single row use slightly larger icons.
