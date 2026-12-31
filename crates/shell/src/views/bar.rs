@@ -248,7 +248,7 @@ pub fn top_bar(ui: &mut Ui) {
             let sw = ui.p.measure(&stat, 11.5, 600);
             let w = 24.0 + nw + 8.0 + sw + 10.0;
             if lx + w < x - 12.0 {
-                let r = put(w, 8.0);
+                let r = rect(lx, 2.0, w, h - 4.0);
                 ui.spot(r, &d.name, 6.0, Act::Reveal(d.path.clone()));
                 let rr = rect(r.x + 2.0, r.y, 18.0, r.h);
                 ui.p.ring(rr.cx(), rr.cy(), 7.0, 1.8, frac, c.accent, c.track);
