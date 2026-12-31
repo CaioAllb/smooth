@@ -6,7 +6,7 @@ use smooth_compose::Align;
 use smooth_core::agents::{Maker, Phase};
 use smooth_core::bluetooth::{rings, DeviceKind};
 use smooth_core::color::{Color, Palette};
-use smooth_core::config::{Ai, AtRest, Bar, Count, DateShows, Desks, Detail, DiskShows, Edge, GpuShows, Island, Marks, Meters, Percentage, Several, Showing, StartButton, Status, Symbol};
+use smooth_core::config::{Ai, AtRest, Bar, Count, DateShows, Desks, Detail, DiskShows, Edge, GpuShows, Island, Marks, Meters, Percentage, Several, Showing, StartButton, StartPlace, Status, Symbol};
 use smooth_core::date::{countdown, minutes, Date};
 use smooth_core::feeds::Sky;
 use smooth_core::i18n::{comma, pair, plural, span, tr};
@@ -1026,9 +1026,10 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
     let title = titles(st, ctx).0;
     f.gap(5.0);
     let tasks = st.tasks_on(ctx.monitor);
-    // Without the button there has to be another way to Start, and something else on the island.
     let start = st.cfg.bar.start_button;
-    if start != StartButton::Hidden || !st.cfg.general.win_key || tasks.is_empty() {
+    let place_start = st.cfg.bar.start_place;
+    let show_start = place_start != StartPlace::None && start != StartButton::Hidden;
+    let draw_start = |f: &mut Flow| {
         f.add(SLOT, |ui, r| {
             let a = cell(r, edge, 36.0, 32.0);
             let draw = match start {
@@ -1041,9 +1042,16 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
             s.alt = Act::Open(What::Menu(Menu::System));
             s.pic = Some(START.into());
         });
-    }
+    };
     let n = tasks.len().min(ctx.apps);
+    let mid = n.div_ceil(2);
+    if show_start && place_start == StartPlace::Left {
+        draw_start(f);
+    }
     for (i, t) in tasks[..n].iter().enumerate() {
+        if show_start && place_start == StartPlace::Center && i == mid {
+            draw_start(f);
+        }
         let title = if t.windows.is_empty() { 0.0 } else { title };
         f.add(SLOT + title, |ui, all| {
             let r = rect(all.x, all.y, all.w - title, all.h);
@@ -1120,6 +1128,9 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
                 ui.out.sprites.push(Sprite { key: format!("dot:{key}"), r: mark(r, edge, edge.turn(r.center_point()).0 - w / 2.0, w), draw: Drawn::Dot(col), badge: None, magnify: false });
             }
         });
+    }
+    if show_start && place_start == StartPlace::Center && n == 0 {
+        draw_start(f);
     }
     if n < tasks.len() {
         f.add(SLOT, |ui, r| {

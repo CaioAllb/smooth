@@ -462,6 +462,7 @@ fn keys_of(p: Page) -> &'static [&'static str] {
             "search.apps_as",
             "search.folders",
             "bar.start_button",
+            "bar.start_place",
         ],
         Page::Alerts => &[
             "alerts.do_not_disturb",
@@ -592,6 +593,9 @@ fn look(l: &mut List) {
         }
         l.amount(tr("Shadows"), &percent(cfg.look.shadows), cfg.look.shadows / 100.0, Slide::Shadows);
     }
+    let pill = cfg.look.corners >= 90.0;
+    let set_corners = |v: f32| Act::Set(Rc::new(move |c: &mut Config| c.look.corners = v));
+    l.choose(tr("Shape"), "", &[(tr("Pill").into(), pill, set_corners(100.0)), (tr("Rounded").into(), !pill, set_corners(62.0))]);
     l.amount(tr("Round corners"), &percent(cfg.look.corners), cfg.look.corners / 100.0, Slide::Corners);
     if own {
         l.pick(tr("Border"), "", picks!(cfg.look.border, look.border; tr("Off") => Border::Off, tr("Normal") => Border::Normal, tr("Clearer") => Border::Clear));
@@ -1065,6 +1069,11 @@ fn search(l: &mut List) {
         buttons.push((tr("No button").into(), now == StartButton::Hidden, look(StartButton::Hidden)));
     }
     l.choose(tr("Start button"), if now == StartButton::Hidden && cfg.general.win_key { tr("The Windows key still opens Start") } else { "" }, &buttons);
+    l.pick(
+        tr("Start button place"),
+        if cfg.bar.start_place == StartPlace::None { tr("The Windows key still opens Start") } else { "" },
+        picks!(cfg.bar.start_place, bar.start_place; tr("Left") => StartPlace::Left, tr("Center") => StartPlace::Center, tr("None") => StartPlace::None),
+    );
     l.toggle(tr("Use the Start menu of Windows"), if cfg.general.search_key { tr("Win+S still opens this one") } else { "" }, cfg.search.windows_start, |c| c.search.windows_start ^= true);
     // Floating panels are at their buttons, and so is Start then.
     let places = [(tr("At the pill"), StartAt::Pill), (tr("In the middle"), StartAt::Middle), (tr("At its button"), StartAt::Button)];

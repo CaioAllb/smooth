@@ -174,6 +174,10 @@ choice!(
     /// What the Start button looks like. `Picture`: the one chosen for it under `icons`.
     StartButton { Smooth, Squares, Picture, Hidden }
 );
+choice!(
+    /// Where the Start button sits on the apps island: at the left edge, in the middle, or hidden.
+    StartPlace { Left, Center, None }
+);
 choice!(StartSize { Small, Normal, Large });
 choice!(Engine { Google, DuckDuckGo, Bing, Brave, Qwant, Startpage, Ecosia, Kagi, Own });
 
@@ -548,6 +552,8 @@ pub struct Bar {
     pub profiles: BTreeMap<String, Profile>,
     /// Start follows the bar until its first edit.
     pub start_button: StartButton,
+    /// Where the Start button sits on the apps island (Left, Center, or None).
+    pub start_place: StartPlace,
     pub start_pins: Option<crate::start::StartPins>,
     /// Persistent notification icon identities, in the order they were pinned: `guid:…`, or what `tray_key` says.
     pub tray_pins: Vec<String>,
@@ -1182,6 +1188,7 @@ impl Default for Bar {
             always_show: vec![],
             icons: BTreeMap::new(),
             start_button: StartButton::Smooth,
+            start_place: StartPlace::Left,
             profiles: BTreeMap::new(),
             start_pins: None,
             tray_pins: vec![],
@@ -1327,7 +1334,7 @@ impl Default for Ai {
             number: Number::Fullest,
             both: false,
             count: Count::Left,
-            detail: Detail::Rings,
+            detail: Detail::Marks,
             grouped: false,
             warn: true,
             accounts: BTreeMap::new(),
