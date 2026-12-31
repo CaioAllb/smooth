@@ -975,18 +975,17 @@ pub fn level_color(c: &Palette, level: u8) -> Color {
 }
 
 /// Where the icon of an app goes.
-fn place(r: Rect, icon: f32, edge: Edge) -> Rect {
-    let (x, y) = edge.inward(1.0);
-    rect(r.cx() - icon / 2.0 + x, r.cy() - icon / 2.0 + y, icon, icon)
+fn place(r: Rect, icon: f32, _edge: Edge) -> Rect {
+    rect(r.cx() - icon / 2.0, r.cy() - icon / 2.0, icon, icon)
 }
 /// The place of a mark that begins there along the bar. Icons grow away from the edge of the screen, so it is on the side
 /// of the edge.
 fn mark(r: Rect, edge: Edge, from: f32, len: f32) -> Rect {
     match edge {
-        Edge::Bottom => rect(from, r.bottom() - 6.0, len, 3.4),
-        Edge::Top => rect(from, r.y + 2.6, len, 3.4),
-        Edge::Left => rect(r.x + 2.6, from, 3.4, len),
-        Edge::Right => rect(r.right() - 6.0, from, 3.4, len),
+        Edge::Bottom => rect(from, r.bottom() - 5.0, len, 3.0),
+        Edge::Top => rect(from, r.y + 2.0, len, 3.0),
+        Edge::Left => rect(r.x + 2.0, from, 3.0, len),
+        Edge::Right => rect(r.right() - 5.0, from, 3.0, len),
     }
 }
 
