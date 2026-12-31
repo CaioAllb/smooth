@@ -1032,7 +1032,7 @@ impl App {
             .iter()
             .filter_map(|p| {
                 let k = p.drag.as_ref()?;
-                let id = p.act.app().or_else(|| smooth_core::start::parse_bar_id(k).map(|_| k.as_str()))?;
+                let id = p.act.app().or_else(|| smooth_core::start::parse_bar_id(k).map(|_| k))?;
                 Some((p, k, id))
             })
             .collect();
@@ -1080,13 +1080,13 @@ impl App {
             if smooth_core::start::parse_bar_id(id).is_none() && target != id {
                 use smooth_core::start::{bar_id, parse_bar_id, Pin, Tile};
                 let mut sp = self.st.start_pins();
-                if !sp.0.iter().any(|p| p.matches(&Tile::App(id.into()))) {
+                if !sp.0.iter().any(|p| matches!(p, Pin::App(a) if a == id)) {
                     sp.0.push(Pin::App(id.into()));
                 }
                 let target_tile = if let Some(fid) = parse_bar_id(&target) {
                     Tile::Folder(fid)
                 } else {
-                    if !sp.0.iter().any(|p| p.matches(&Tile::App(target.clone()))) {
+                    if !sp.0.iter().any(|p| matches!(p, Pin::App(a) if a == &target)) {
                         sp.0.push(Pin::App(target.clone()));
                     }
                     Tile::App(target.clone())
