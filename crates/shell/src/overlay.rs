@@ -110,6 +110,11 @@ pub fn place_of(st: &State, sh: &Shared, ctx: Ctx, p: &Panel, apps: Option<Rect>
         // Magnified apps reach above the bar.
         What::Tip(_) => layout::above(st, ctx, p.from, s, if apps.is_some_and(|a| a.contains(p.from.cx(), p.from.cy())) { 19.0 } else { 9.0 }),
         w if floats(st, w) => layout::popover(st, ctx, p.from, s),
+        _ if st.cfg.bar.top_bar_panels_from_top && p.from.w > 0.0 && p.from.y < views::bar::TOP_BAR_H + 2.0 && p.from.h <= views::bar::TOP_BAR_H + 4.0 => {
+            let x = (p.from.cx() - s.0 / 2.0).clamp(8.0, (ctx.w - s.0 - 8.0).max(8.0));
+            let y = (views::bar::TOP_BAR_H + 6.0).min((ctx.h - s.1 - 8.0).max(8.0));
+            rect(x, y, s.0, s.1)
+        }
         _ => layout::above(st, ctx, p.from, s, 10.0),
     }
 }
@@ -609,8 +614,11 @@ impl Overlay {
         let mine = |p: &Option<Panel>| p.clone().filter(|p| p.monitor == self.m.id);
         let (panel, menu, tip) = (mine(&shown.panel), mine(&shown.menu), mine(&shown.picker).or_else(|| mine(&shown.tip)));
         let card = self.card(st).map(|c| Panel { what: What::Note, monitor: self.m.id, from: layout::corner(st, self.ctx, c, views::size(st, &sh, self.ctx, &What::Note)) });
-        let topbar =
-            (st.cfg.bar.top_bar && st.cfg.bar.edge != Edge::Top && !self.kept_off).then(|| Panel { what: What::TopBar, monitor: self.m.id, from: rect(0.0, 0.0, self.ctx.w, views::bar::TOP_BAR_H) });
+        let topbar = (st.cfg.bar.top_bar && st.cfg.bar.edge != Edge::Top && !self.kept_off && (!st.cfg.bar.top_bar_desktop_only || !self.filled)).then(|| Panel {
+            what: What::TopBar,
+            monitor: self.m.id,
+            from: rect(0.0, 0.0, self.ctx.w, views::bar::TOP_BAR_H),
+        });
         // On a screen where its island is left out, a panel floats.
         let owner = |w: &What| grows_from(st, w).filter(|o| st.islands_on(self.m.id).any(|i| i == *o));
         let grown = panel.as_ref().and_then(|p| Some((owner(&p.what)?, views::size(st, &sh, self.ctx, &p.what))));

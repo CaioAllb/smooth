@@ -2302,7 +2302,7 @@ impl App {
         // Nothing else tells that a window was maximised by its button. A hidden bar at the top or the right has to know it
         // too, to leave the window in front its buttons.
         let follow = |h: Hide| h == Hide::Covered || h == Hide::Always && matches!(c.bar.edge, Edge::Top | Edge::Right);
-        wins::FOLLOW.store(c.bar.backing == Backing::Filled || self.screens.iter().any(|s| follow(self.st.hide_on(s.m.id))), Relaxed);
+        wins::FOLLOW.store(c.bar.backing == Backing::Filled || (c.bar.top_bar && c.bar.top_bar_desktop_only) || self.screens.iter().any(|s| follow(self.st.hide_on(s.m.id))), Relaxed);
         let on = c.bar.reserve_space && c.general.replace_taskbar && !self.run.trial && !self.xbox;
         let top_on = c.bar.top_bar && c.bar.edge != Edge::Top && !self.run.trial && !self.xbox;
         for s in &mut self.screens {
@@ -3534,7 +3534,7 @@ impl App {
             let g = &c.general;
             let hides: Vec<Hide> = self.st.displays.iter().map(|d| c.bar.hide_on(&d.key)).collect();
             let keys = (g.win_key, c.search.windows_start, g.alt_tab, g.media_keys, g.clips_key && c.feeds.clipboard, g.search_key);
-            (hides, g.replace_taskbar, keys, c.home.notifications, c.bar.reserve_space, c.bar.top_bar, c.bar.hide, c.bar.backing)
+            (hides, g.replace_taskbar, keys, c.home.notifications, c.bar.reserve_space, c.bar.top_bar, c.bar.top_bar_desktop_only, c.bar.hide, c.bar.backing)
         };
         if g(&was) != g(&now) {
             self.take_over();

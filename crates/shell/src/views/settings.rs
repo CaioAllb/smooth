@@ -377,6 +377,8 @@ fn keys_of(p: Page) -> &'static [&'static str] {
             "bar.distance",
             "bar.backing",
             "bar.top_bar",
+            "bar.top_bar_desktop_only",
+            "bar.top_bar_panels_from_top",
             "bar.locked",
             "bar.scrolling",
         ],
@@ -385,6 +387,7 @@ fn keys_of(p: Page) -> &'static [&'static str] {
             "bar.left",
             "bar.right",
             "bar.top",
+            "bar.top_right",
             "bar.top_downloads",
             "bar.hidden_islands",
             "bar.meters",
@@ -696,7 +699,42 @@ fn bar(l: &mut List) {
         l.toggle(tr("Keep space for the bar"), ends, cfg.bar.reserve_space, |c| c.bar.reserve_space ^= true);
     }
     if cfg.bar.edge != Edge::Top {
-        l.toggle(tr("Top menu bar"), tr("Slim glass bar at the top with status, AI limits, search and clock"), cfg.bar.top_bar, |c| c.bar.top_bar ^= true);
+        let mode = (cfg.bar.top_bar, cfg.bar.top_bar_desktop_only);
+        l.pick(
+            tr("Top menu bar"),
+            tr("Always reserves space at the top; Desktop only hides behind maximised windows"),
+            &[
+                (
+                    tr("Off"),
+                    !mode.0,
+                    Rc::new(|c: &mut Config| {
+                        c.bar.top_bar = false;
+                        c.bar.top_bar_desktop_only = false;
+                    }) as Change,
+                ),
+                (
+                    tr("Always"),
+                    mode == (true, false),
+                    Rc::new(|c: &mut Config| {
+                        c.bar.top_bar = true;
+                        c.bar.top_bar_desktop_only = false;
+                    }),
+                ),
+                (
+                    tr("Desktop only"),
+                    mode == (true, true),
+                    Rc::new(|c: &mut Config| {
+                        c.bar.top_bar = true;
+                        c.bar.top_bar_desktop_only = true;
+                    }),
+                ),
+            ],
+        );
+        if cfg.bar.top_bar {
+            l.toggle(tr("Open panels from top bar"), tr("Drop calendars, sound and widgets beneath the clicked top bar item"), cfg.bar.top_bar_panels_from_top, |c| {
+                c.bar.top_bar_panels_from_top ^= true
+            });
+        }
     }
     hiding_note(l, cfg.bar.hide);
     if cfg.bar.hide != Hide::Never || st.choice().iter().any(|d| cfg.bar.hide_on(&d.key) != Hide::Never) {
@@ -756,6 +794,7 @@ fn islands(l: &mut List) {
     for i in Island::ALL.iter().copied() {
         let on_top = cfg.bar.on_top(i);
         let now = cfg.bar.zone(i);
+        let both = on_top && now.is_some();
         let placed = now.is_some() || on_top;
         let mut places: Vec<(&str, bool, Change)> = vec![
             (tr("Off"), now.is_none() && !on_top, Rc::new(move |c: &mut Config| c.bar.put(i, None))),
@@ -763,8 +802,9 @@ fn islands(l: &mut List) {
             (tr("Middle"), now == Some(Zone::Middle) && !on_top, Rc::new(move |c: &mut Config| c.bar.put(i, Some(Zone::Middle)))),
             (ends[1], now == Some(Zone::Right) && !on_top, Rc::new(move |c: &mut Config| c.bar.put(i, Some(Zone::Right)))),
         ];
-        if cfg.bar.edge != Edge::Top {
-            places.push((tr("Top bar"), on_top, Rc::new(move |c: &mut Config| c.bar.put_top(i))));
+        if cfg.bar.edge != Edge::Top && i != Island::Apps {
+            places.push((tr("Top bar"), on_top && !both, Rc::new(move |c: &mut Config| c.bar.put_top(i))));
+            places.push((tr("Both"), both, Rc::new(move |c: &mut Config| c.bar.put_both(i))));
         }
         match i {
             Island::Tray if !cfg.bar.has_tray() => {}
@@ -837,6 +877,24 @@ fn islands(l: &mut List) {
         c.bar.tray_arrow ^= true;
         c.bar.place_tray();
     });
+    if cfg.bar.top_bar && cfg.bar.edge != Edge::Top && (!cfg.bar.top.is_empty() || !cfg.bar.top_right.is_empty()) {
+        l.section(tr("Top bar"));
+        if cfg.bar.locked {
+            l.note(tr("Islands and apps stay where they are"));
+        } else {
+            let items: Vec<(Island, Zone)> = cfg.bar.top.iter().copied().map(|i| (i, Zone::Left)).chain(cfg.bar.top_right.iter().copied().map(|i| (i, Zone::Right))).collect();
+            for (i, side) in items {
+                let choices: Vec<(&str, bool, Change)> = vec![
+                    ("←", false, Rc::new(move |c: &mut Config| c.bar.shift_top(i, -1))),
+                    ("→", false, Rc::new(move |c: &mut Config| c.bar.shift_top(i, 1))),
+                    (ends[0], side == Zone::Left, Rc::new(move |c: &mut Config| c.bar.move_top(i, Zone::Left))),
+                    (ends[1], side == Zone::Right, Rc::new(move |c: &mut Config| c.bar.move_top(i, Zone::Right))),
+                ];
+                l.pick(island_name(i), "", &choices);
+            }
+        }
+        l.toggle(tr("Lock the layout"), tr("Islands and apps stay where they are"), cfg.bar.locked, |c| c.bar.locked ^= true);
+    }
     l.section(island_name(Island::Status));
     let symbol = |l: &mut List, name: &str, s: Symbol| {
         let on = cfg.status.shows(s);

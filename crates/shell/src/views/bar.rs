@@ -118,7 +118,12 @@ pub fn top_bar(ui: &mut Ui) {
         }
     }
 
-    // Extra islands explicitly placed in the Top bar (left side, left-to-right).
+    // Extra islands explicitly placed on the right side of the Top bar.
+    for &i in st.cfg.bar.top_right.iter().rev() {
+        draw_top_island(ui, i, h, &mut take);
+    }
+
+    // Extra islands explicitly placed on the left side of the Top bar.
     let mut lx = 10.0;
     let mut put = |w: f32, gap: f32| -> Rect {
         let r = rect(lx, 2.0, w, h - 4.0);
@@ -126,113 +131,7 @@ pub fn top_bar(ui: &mut Ui) {
         r
     };
     for &i in &st.cfg.bar.top {
-        match i {
-            Island::Status | Island::Ai => {}
-            Island::Apps => {
-                let r = put(28.0, 6.0);
-                ui.spot(r, tr("Start"), 6.0, Act::Toggle(What::Start));
-                ui.p.icon(g::APPS, r, 14.0, c.text);
-            }
-            Island::Pill => {
-                let label = st.track.as_ref().map_or_else(|| tr("Home").to_string(), |t| t.title.clone());
-                let max_w = 180.0_f32;
-                let lw = (ui.p.measure(&label, 12.0, 500) + 26.0).min(max_w);
-                let r = put(lw, 6.0);
-                ui.spot(r, &label, 6.0, Act::Toggle(What::Home));
-                ui.p.icon(if st.track.is_some() { volume_glyph(st) } else { g::HOME }, rect(r.x + 4.0, r.y, 16.0, r.h), 12.5, c.accent);
-                ui.text(&label, rect(r.x + 22.0, r.y, r.w - 26.0, r.h), 12.0, 500, c.text);
-            }
-            Island::Memory => {
-                let v = part(st.stats.mem_used, st.stats.mem_total);
-                let txt = percent(v);
-                let w = 22.0 + ui.p.measure(&txt, 11.5, 600) + 8.0;
-                let r = put(w, 6.0);
-                ui.spot(r, tr("Memory"), 6.0, Act::Toggle(What::Widget(Island::Memory)));
-                let rr = rect(r.x + 2.0, r.y, 18.0, r.h);
-                ui.p.ring(rr.cx(), rr.cy(), 7.0, 1.8, v, load_color(&c, v), load_track(&c, v));
-                ui.text(&txt, rect(rr.right() + 4.0, r.y, w - 24.0, r.h), 11.5, 600, c.text);
-            }
-            Island::Cpu => {
-                let v = st.stats.cpu;
-                let txt = percent(v);
-                let w = 22.0 + ui.p.measure(&txt, 11.5, 600) + 8.0;
-                let r = put(w, 6.0);
-                ui.spot(r, tr("Processor"), 6.0, Act::Toggle(What::Widget(Island::Cpu)));
-                let rr = rect(r.x + 2.0, r.y, 18.0, r.h);
-                ui.p.ring(rr.cx(), rr.cy(), 7.0, 1.8, v, load_color(&c, v), load_track(&c, v));
-                ui.text(&txt, rect(rr.right() + 4.0, r.y, w - 24.0, r.h), 11.5, 600, c.text);
-            }
-            Island::Gpu => {
-                if let (Some(g_stat), _) = gpu(st) {
-                    let v = g_stat.load;
-                    let txt = percent(v);
-                    let w = 22.0 + ui.p.measure(&txt, 11.5, 600) + 8.0;
-                    let r = put(w, 6.0);
-                    ui.spot(r, tr("Graphics card"), 6.0, Act::Toggle(What::Widget(Island::Gpu)));
-                    let rr = rect(r.x + 2.0, r.y, 18.0, r.h);
-                    ui.p.ring(rr.cx(), rr.cy(), 7.0, 1.8, v, load_color(&c, v), load_track(&c, v));
-                    ui.text(&txt, rect(rr.right() + 4.0, r.y, w - 24.0, r.h), 11.5, 600, c.text);
-                }
-            }
-            Island::Disk => {
-                if let Some(d) = disk(st) {
-                    let v = if d.total > 0 { 1.0 - part(d.free, d.total) } else { 0.0 };
-                    let txt = percent(v);
-                    let w = 22.0 + ui.p.measure(&txt, 11.5, 600) + 8.0;
-                    let r = put(w, 6.0);
-                    ui.spot(r, tr("Disk"), 6.0, Act::Toggle(What::Widget(Island::Disk)));
-                    let rr = rect(r.x + 2.0, r.y, 18.0, r.h);
-                    ui.p.ring(rr.cx(), rr.cy(), 7.0, 1.8, v, load_color(&c, v), load_track(&c, v));
-                    ui.text(&txt, rect(rr.right() + 4.0, r.y, w - 24.0, r.h), 11.5, 600, c.text);
-                }
-            }
-            Island::Network => {
-                let txt = format!("↓{}  ↑{}", speed(&st.cfg.bar, st.stats.down), speed(&st.cfg.bar, st.stats.up));
-                let w = ui.p.measure(&txt, 11.5, 600) + 12.0;
-                let r = put(w, 6.0);
-                ui.spot(r, tr("Network"), 6.0, Act::Toggle(What::Widget(Island::Network)));
-                ui.center(&txt, r, 11.5, 600, c.text);
-            }
-            Island::Github => {
-                let today = week(st, Date::of(st.now)).0;
-                let txt = today.to_string();
-                let w = 20.0 + ui.p.measure(&txt, 11.5, 600) + 10.0;
-                let r = put(w, 6.0);
-                ui.spot(r, "GitHub", 6.0, Act::Toggle(What::Widget(Island::Github)));
-                ui.p.icon(g::CODE, rect(r.x + 3.0, r.y, 16.0, r.h), 13.0, c.text);
-                ui.text(&txt, rect(r.x + 20.0, r.y, w - 24.0, r.h), 11.5, 600, c.text);
-            }
-            Island::ScreenTime => {
-                let txt = span(st.screen.total(Date::of(st.now)));
-                let w = 20.0 + ui.p.measure(&txt, 11.5, 600) + 10.0;
-                let r = put(w, 6.0);
-                ui.spot(r, tr("Screen time"), 6.0, Act::Toggle(What::Widget(Island::ScreenTime)));
-                ui.p.icon(g::CLOCK, rect(r.x + 3.0, r.y, 16.0, r.h), 12.5, c.dim);
-                ui.text(&txt, rect(r.x + 20.0, r.y, w - 24.0, r.h), 11.5, 600, c.text);
-            }
-            Island::Wallpaper => {
-                let r = put(26.0, 6.0);
-                ui.spot(r, tr("Wallpaper"), 6.0, Act::Toggle(What::Widget(Island::Wallpaper)));
-                ui.p.icon(g::PICTURE, r, 13.5, c.text);
-            }
-            Island::Tray => {
-                let r = put(26.0, 6.0);
-                ui.spot(r, tr("Tray icons"), 6.0, Act::Toggle(What::Quick(Quick::Tray)));
-                ui.p.icon(g::DOWN, r, 12.5, c.text);
-            }
-            Island::Desktops => {
-                let txt = format!("{}/{}", st.desks.shown + 1, st.desks.all.len().max(1));
-                let w = ui.p.measure(&txt, 11.5, 600) + 14.0;
-                let r = put(w, 6.0);
-                ui.spot(r, tr("Desktops"), 6.0, Act::Toggle(What::Widget(Island::Desktops)));
-                ui.center(&txt, r, 11.5, 600, c.text);
-            }
-            Island::ShowDesktop => {
-                let r = put(26.0, 6.0);
-                ui.spot(r, tr("Show desktop"), 6.0, Act::ShowDesktop);
-                ui.p.icon(g::SCREEN, r, 13.5, c.text);
-            }
-        }
+        draw_top_island(ui, i, h, &mut put);
     }
 
     // Active download chip inside the top bar when `bar.top_downloads` is enabled.
@@ -256,6 +155,152 @@ pub fn top_bar(ui: &mut Ui) {
                 ui.text(&d.name, rect(rr.right() + 4.0, r.y, nw, r.h), 11.5, 600, c.text);
                 ui.text(&stat, rect(rr.right() + 4.0 + nw + 6.0, r.y, sw + 4.0, r.h), 11.5, 600, c.dim);
             }
+        }
+    }
+}
+
+fn draw_top_island(ui: &mut Ui, i: Island, _h: f32, put: &mut dyn FnMut(f32, f32) -> Rect) {
+    let (st, c) = (ui.st, ui.c);
+    match i {
+        Island::Status | Island::Ai | Island::Apps => {}
+        Island::Pill => {
+            if let Some(t) = st.music() {
+                let max_w = 175.0_f32;
+                let tw = ui.p.measure(&t.title, 12.0, 500).min(max_w);
+                let w = 22.0 + tw + 8.0 + 22.0 * 3.0 + 6.0;
+                let r = put(w, 8.0);
+                let open = if st.cfg.pill.player { What::Player } else { What::Home };
+                let title_r = rect(r.x, r.y, 22.0 + tw + 4.0, r.h);
+                ui.spot(title_r, &t.title, 6.0, Act::Toggle(open));
+                ui.p.icon(volume_glyph(st), rect(r.x + 4.0, r.y, 16.0, r.h), 12.5, c.accent);
+                ui.text(&t.title, rect(r.x + 22.0, r.y, tw, r.h), 12.0, 500, c.text);
+                let mut bx = title_r.right() + 4.0;
+                let play = if t.playing { (g::PAUSE, tr("Pause")) } else { (g::PLAY, tr("Play")) };
+                for (ok, glyph, label, cmd) in [(t.can_prev, g::PREV, tr("Previous"), Cmd::Prev), (true, play.0, play.1, Cmd::Toggle), (t.can_next, g::NEXT, tr("Next"), Cmd::Next)] {
+                    let br = rect(bx, r.y, 22.0, r.h);
+                    if ok {
+                        ui.spot(br, label, 6.0, Act::Media(cmd));
+                        ui.p.icon(glyph, br, 11.5, c.text);
+                    } else {
+                        ui.p.icon(glyph, br, 11.5, c.faint);
+                    }
+                    bx += 22.0;
+                }
+            } else {
+                let label = tr("Home");
+                let lw = ui.p.measure(label, 12.0, 500) + 28.0;
+                let r = put(lw, 6.0);
+                ui.spot(r, label, 6.0, Act::Toggle(What::Home));
+                ui.p.icon(g::HOME, rect(r.x + 4.0, r.y, 16.0, r.h), 12.5, c.accent);
+                ui.text(label, rect(r.x + 22.0, r.y, r.w - 26.0, r.h), 12.0, 500, c.text);
+            }
+        }
+        Island::Memory => {
+            let v = part(st.stats.mem_used, st.stats.mem_total);
+            let txt = percent(v);
+            let w = 24.0 + ui.p.measure(&txt, 11.5, 600) + 8.0;
+            let r = put(w, 6.0);
+            ui.spot(r, tr("Memory"), 6.0, Act::Toggle(What::Widget(Island::Memory)));
+            let rr = rect(r.x + 2.0, r.y, 20.0, r.h);
+            let col = load_color(&c, v);
+            ui.p.ring(rr.cx(), rr.cy(), 8.5, 1.9, v, col, load_track(&c, v));
+            ui.p.icon(g::MEMORY, rr, 9.0, c.text);
+            ui.text(&txt, rect(rr.right() + 4.0, r.y, w - 26.0, r.h), 11.5, 600, c.text);
+        }
+        Island::Cpu => {
+            let v = st.stats.cpu;
+            let txt = percent(v);
+            let w = 24.0 + ui.p.measure(&txt, 11.5, 600) + 8.0;
+            let r = put(w, 6.0);
+            ui.spot(r, tr("Processor"), 6.0, Act::Toggle(What::Widget(Island::Cpu)));
+            let rr = rect(r.x + 2.0, r.y, 20.0, r.h);
+            let col = load_color(&c, v);
+            ui.p.ring(rr.cx(), rr.cy(), 8.5, 1.9, v, col, load_track(&c, v));
+            ui.p.icon(g::CPU, rr, 9.0, c.text);
+            ui.text(&txt, rect(rr.right() + 4.0, r.y, w - 26.0, r.h), 11.5, 600, c.text);
+        }
+        Island::Gpu => {
+            let (g_opt, shows) = gpu(st);
+            let (v, txt) = match (g_opt, shows) {
+                (Some(g_stat), GpuShows::Memory) => {
+                    let v = part(g_stat.used, g_stat.total);
+                    (Some(v), percent(v))
+                }
+                (Some(Gpu { celsius: Some(t), .. }), GpuShows::Temperature) => (None, temperature(st, *t)),
+                (Some(g_stat), _) => (Some(g_stat.load), percent(g_stat.load)),
+                (None, _) => (Some(0.0), percent(0.0)),
+            };
+            let w = 24.0 + ui.p.measure(&txt, 11.5, 600) + 8.0;
+            let r = put(w, 6.0);
+            ui.spot(r, tr("Graphics card"), 6.0, Act::Toggle(What::Widget(Island::Gpu)));
+            let rr = rect(r.x + 2.0, r.y, 20.0, r.h);
+            if let Some(v) = v {
+                ui.p.ring(rr.cx(), rr.cy(), 8.5, 1.9, v, load_color(&c, v), load_track(&c, v));
+                ui.p.icon(CARD, rr, 9.0, c.text);
+            } else {
+                ui.p.icon(CARD, rr, 12.5, c.dim);
+            }
+            ui.text(&txt, rect(rr.right() + 4.0, r.y, w - 26.0, r.h), 11.5, 600, c.text);
+        }
+        Island::Disk => {
+            let d = disk(st).unwrap_or_default();
+            let (v, txt) = match st.cfg.bar.disk {
+                DiskShows::Free => (if d.total > 0 { 1.0 - part(d.free, d.total) } else { 0.0 }, bytes(d.free)),
+                DiskShows::Activity => (d.busy, percent(d.busy)),
+            };
+            let w = 24.0 + ui.p.measure(&txt, 11.5, 600) + 8.0;
+            let r = put(w, 6.0);
+            ui.spot(r, tr("Disk"), 6.0, Act::Toggle(What::Widget(Island::Disk)));
+            let rr = rect(r.x + 2.0, r.y, 20.0, r.h);
+            ui.p.ring(rr.cx(), rr.cy(), 8.5, 1.9, v, load_color(&c, v), load_track(&c, v));
+            ui.p.icon(g::DISK, rr, 9.0, c.text);
+            ui.text(&txt, rect(rr.right() + 4.0, r.y, w - 26.0, r.h), 11.5, 600, c.text);
+        }
+        Island::Network => {
+            let txt = format!("↓{}  ↑{}", speed(&st.cfg.bar, st.stats.down), speed(&st.cfg.bar, st.stats.up));
+            let w = ui.p.measure(&txt, 11.5, 600) + 12.0;
+            let r = put(w, 6.0);
+            ui.spot(r, tr("Network"), 6.0, Act::Toggle(What::Widget(Island::Network)));
+            ui.center(&txt, r, 11.5, 600, c.text);
+        }
+        Island::Github => {
+            let today = week(st, Date::of(st.now)).0;
+            let txt = today.to_string();
+            let w = 20.0 + ui.p.measure(&txt, 11.5, 600) + 10.0;
+            let r = put(w, 6.0);
+            ui.spot(r, "GitHub", 6.0, Act::Toggle(What::Widget(Island::Github)));
+            ui.p.icon(g::CODE, rect(r.x + 3.0, r.y, 16.0, r.h), 13.0, c.text);
+            ui.text(&txt, rect(r.x + 20.0, r.y, w - 24.0, r.h), 11.5, 600, c.text);
+        }
+        Island::ScreenTime => {
+            let txt = span(st.screen.total(Date::of(st.now)));
+            let w = 20.0 + ui.p.measure(&txt, 11.5, 600) + 10.0;
+            let r = put(w, 6.0);
+            ui.spot(r, tr("Screen time"), 6.0, Act::Toggle(What::Widget(Island::ScreenTime)));
+            ui.p.icon(g::CLOCK, rect(r.x + 3.0, r.y, 16.0, r.h), 12.5, c.dim);
+            ui.text(&txt, rect(r.x + 20.0, r.y, w - 24.0, r.h), 11.5, 600, c.text);
+        }
+        Island::Wallpaper => {
+            let r = put(26.0, 6.0);
+            ui.spot(r, tr("Wallpaper"), 6.0, Act::Toggle(What::Widget(Island::Wallpaper)));
+            ui.p.icon(g::PICTURE, r, 13.5, c.text);
+        }
+        Island::Tray => {
+            let r = put(26.0, 6.0);
+            ui.spot(r, tr("Tray icons"), 6.0, Act::Toggle(What::Quick(Quick::Tray)));
+            ui.p.icon(g::DOWN, r, 12.5, c.text);
+        }
+        Island::Desktops => {
+            let txt = format!("{}/{}", st.desks.shown + 1, st.desks.all.len().max(1));
+            let w = ui.p.measure(&txt, 11.5, 600) + 14.0;
+            let r = put(w, 6.0);
+            ui.spot(r, tr("Desktops"), 6.0, Act::Toggle(What::Widget(Island::Desktops)));
+            ui.center(&txt, r, 11.5, 600, c.text);
+        }
+        Island::ShowDesktop => {
+            let r = put(26.0, 6.0);
+            ui.spot(r, tr("Show desktop"), 6.0, Act::ShowDesktop);
+            ui.p.icon(g::SCREEN, r, 13.5, c.text);
         }
     }
 }

@@ -127,7 +127,35 @@ pub fn topics(w: &What) -> u32 {
         What::Menu(_) => VIEW,
         What::Tip(_) => 0,
         What::Note => NOTES | ICONS,
-        What::TopBar => CLOCK | NET | SOUND | POWER | WEATHER | LIMITS | VIEW | EDIT,
+        What::TopBar => {
+            CLOCK
+                | SECOND
+                | NET
+                | SOUND
+                | POWER
+                | WEATHER
+                | PRIVACY
+                | KEYBOARD
+                | LIMITS
+                | MEMORY
+                | CPU
+                | GPU
+                | DISKS
+                | TRAFFIC
+                | GITHUB
+                | SCREEN
+                | WALL
+                | MEDIA
+                | PILL
+                | TIMER
+                | NOTES
+                | TRAY
+                | APPS
+                | ICONS
+                | LISTS
+                | VIEW
+                | EDIT
+        }
         What::Settings(_) | What::Welcome(_) => VIEW | EDIT | ICONS | UPDATE | PLAYERS,
     }
 }

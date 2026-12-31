@@ -969,3 +969,7 @@ Desktops = Áreas de trabalho
 Top bar = Barra superior
 Show Steam and browser downloads live in the pill or top bar = Mostrar downloads da Steam e do navegador ao vivo na pílula ou barra superior
 Both = Ambos
+Desktop only = Só na área de trabalho
+Always reserves space at the top; Desktop only hides behind maximised windows = Sempre reserva espaço no topo; Só na área de trabalho oculta atrás de janelas maximizadas
+Open panels from top bar = Abrir painéis a partir da barra superior
+Drop calendars, sound and widgets beneath the clicked top bar item = Abre calendário, som e widgets abaixo do item clicado na barra superior
