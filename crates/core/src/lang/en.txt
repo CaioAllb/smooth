@@ -27,5 +27,3 @@
 @add_plain = at, @
 @add_midday = noon
 @add_tonight = tonight
-Coloured symbols = Coloured symbols
-Use each service's brand colour instead of monochrome = Use each service's brand colour instead of monochrome
