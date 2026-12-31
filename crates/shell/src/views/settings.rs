@@ -417,6 +417,7 @@ fn keys_of(p: Page) -> &'static [&'static str] {
             "bar.growth",
             "bar.hop",
             "bar.round_icons",
+            "bar.squircle_icons",
             "bar.recycle_bin",
             "bar.middle_click_closes",
             "bar.several",
@@ -949,6 +950,7 @@ fn apps(l: &mut List) {
         l.toggle(tr("Let icons hop"), tr("On a click, while an app starts and when it wants attention"), cfg.bar.hop, |c| c.bar.hop ^= true);
     }
     l.toggle(tr("Round off square icons"), "", cfg.bar.round_icons, |c| c.bar.round_icons ^= true);
+    l.toggle(tr("Liquid Glass 3D icons"), tr("Frame taskbar icons in 3D rounded squares"), cfg.bar.squircle_icons, |c| c.bar.squircle_icons ^= true);
     l.pick(tr("Marks under open apps"), "", picks!(cfg.bar.marks, bar.marks; tr("Dots") => Marks::Dots, tr("Lines") => Marks::Lines, tr("Off") => Marks::None));
     switcher(l);
     // Those that were chosen stay in the list while they are closed, or they could not be switched off.

@@ -947,3 +947,6 @@ km/h = किमी/घं
 20 s = 20 से
 Auto = स्वतः
 Every app = सभी ऐप्स
+Liquid Glass 3D icons = Liquid Glass 3D icons
+Frame taskbar icons in 3D rounded squares = Frame taskbar icons in 3D rounded squares
+Clear recent = Clear recent

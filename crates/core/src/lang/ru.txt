@@ -948,3 +948,6 @@ km/h = км/ч
 10 s = 10 с
 20 s = 20 с
 Auto = Авто
+Liquid Glass 3D icons = Liquid Glass 3D icons
+Frame taskbar icons in 3D rounded squares = Frame taskbar icons in 3D rounded squares
+Clear recent = Clear recent

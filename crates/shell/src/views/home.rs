@@ -177,7 +177,19 @@ pub fn draw(ui: &mut Ui) {
                     (if n > 0 { format!("{name}  {n}") } else { name.to_string() }, t == on, Act::Tab(t))
                 })
                 .collect();
-            ui.segments(a.cut_top(36.0), &items);
+            let mut row = a.cut_top(36.0);
+            let clear = match on {
+                Tab::Stash => (!st.stash.items.is_empty()).then_some(Act::StashClear),
+                Tab::Todo => (!st.todos.is_empty()).then_some(Act::TodoClear),
+                Tab::Notes => (!st.notes.is_empty()).then_some(Act::NotesClear),
+                Tab::Lyrics => None,
+            };
+            if let Some(act) = clear {
+                let b = row.cut_right(32.0).center(28.0, 28.0);
+                row.cut_right(6.0);
+                ui.icon_button(b, g::DELETE, tr("Clear everything"), act).tip = Some(tr("Clear everything").into());
+            }
+            ui.segments(row, &items);
             a.cut_top(10.0);
         }
         let mut list = a.cut_top(height);

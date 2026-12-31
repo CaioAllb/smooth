@@ -1076,7 +1076,13 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
             let icon = place(r, icon, edge);
             let draw = match st.app_icon(&t.id) {
                 Some(b) => Drawn::Icon(b, 1.0),
-                None => Drawn::Letter(name),
+                None => Drawn::Letter(name.clone()),
+            };
+            let draw = if st.cfg.bar.squircle_icons {
+                let (top, bot, pad) = app_tile(&t.id, &name, c.dark);
+                Drawn::Tile(Box::new(draw), top, bot, pad)
+            } else {
+                draw
             };
             ui.out.sprites.push(Sprite { key: key.clone(), r: icon, draw, badge, magnify: true });
             if alert {

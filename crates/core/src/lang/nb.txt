@@ -952,3 +952,6 @@ km/h = km/t
 20 s = 20 s
 Auto = Auto
 Every app = Alle apper
+Liquid Glass 3D icons = Liquid Glass 3D icons
+Frame taskbar icons in 3D rounded squares = Frame taskbar icons in 3D rounded squares
+Clear recent = Clear recent

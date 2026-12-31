@@ -951,3 +951,6 @@ km/h = km/h
 10 s = 10 sn
 20 s = 20 sn
 Auto = Otomatik
+Liquid Glass 3D icons = Liquid Glass 3D icons
+Frame taskbar icons in 3D rounded squares = Frame taskbar icons in 3D rounded squares
+Clear recent = Clear recent

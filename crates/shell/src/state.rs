@@ -328,6 +328,8 @@ pub enum Act {
     /// Show all notifications of a sender, or only the newest again.
     Unfold(String),
     NotesClear,
+    TodoClear,
+    ClearRecent,
     CopyCode,
     Day(Date),
     Forecast(usize),
@@ -1426,7 +1428,7 @@ impl State {
     }
     /// What an app wears on its icon: the picture of its first window that has one, or else its number.
     pub fn badge(&self, t: &Task) -> Option<Badge> {
-        if !self.cfg.bar.badges {
+        if !self.cfg.bar.badges || self.cfg.alerts.do_not_disturb || self.timer.as_ref().is_some_and(|t| t.focus && t.paused.is_none()) {
             return None;
         }
         let number = |id: &str| self.numbers.get(&id.to_lowercase()).cloned();

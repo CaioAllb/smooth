@@ -458,6 +458,17 @@ impl App {
                 self.st.toast = None;
                 self.dirty |= topic::NOTES;
             }
+            Act::TodoClear => {
+                self.st.todos.clear();
+                self.save_store();
+                self.dirty |= topic::LISTS;
+            }
+            Act::ClearRecent => {
+                let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+                self.st.recent.clear();
+                self.set(|c| c.search.recent_since = Some(now));
+                self.dirty |= topic::VIEW;
+            }
             Act::CopyCode => {
                 if let Some(c) = self.st.code.clone() {
                     if self.copy_code(&c.digits) {

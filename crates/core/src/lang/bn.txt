@@ -950,3 +950,6 @@ km/h = কিমি/ঘ
 20 s = 20 সে
 Auto = অটো
 Every app = প্রতিটি অ্যাপ
+Liquid Glass 3D icons = Liquid Glass 3D icons
+Frame taskbar icons in 3D rounded squares = Frame taskbar icons in 3D rounded squares
+Clear recent = Clear recent

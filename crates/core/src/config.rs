@@ -505,6 +505,8 @@ pub struct Bar {
     pub hop: bool,
     /// Icons that are full squares, such as those of many games, get round corners.
     pub round_icons: bool,
+    /// Frame taskbar app icons in 3D Liquid Glass rounded squares (enabled by default).
+    pub squircle_icons: bool,
     /// Behind the apps.
     pub recycle_bin: bool,
     pub middle_click_closes: bool,
@@ -976,6 +978,8 @@ pub struct SearchCfg {
     /// The address of a search of one's own, with `%s` in it.
     pub own: String,
     pub files: bool,
+    /// Hide recent files modified at or before this Unix timestamp (set when clearing Recent).
+    pub recent_since: Option<u64>,
     /// Ask the program Everything for them while it is running.
     pub everything: bool,
     /// The Windows key and the button open the Start menu of Windows.
@@ -1151,6 +1155,7 @@ impl Default for Bar {
             growth: 1.4,
             hop: true,
             round_icons: false,
+            squircle_icons: true,
             recycle_bin: false,
             middle_click_closes: false,
             several: Several::Next,
@@ -1254,6 +1259,7 @@ impl Default for SearchCfg {
             start_size: StartSize::Normal,
             pinned: true,
             recent: true,
+            recent_since: None,
             places: false,
             all_apps: true,
             apps_as: AppsAs::Grid,
