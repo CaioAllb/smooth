@@ -37,61 +37,64 @@ pub fn top_bar(ui: &mut Ui) {
         r
     };
 
-    // Date & Clock (rightmost, like macOS)
-    let date = st.bar_date(DateShows::Day);
-    let time = st.bar_clock(st.now);
-    let label = if date.is_empty() { time } else { format!("{date}  {time}") };
-    let tw = ui.p.measure(&label, 12.5, 500) + 12.0;
-    let cr = take(tw, 6.0);
-    ui.spot(cr, tr("Home"), 6.0, Act::Toggle(What::Home));
-    ui.center(&label, cr, 12.5, 500, c.text);
+    let show_status = !st.cfg.bar.hidden_islands.contains(&Island::Status);
+    if show_status {
+        // Date & Clock (rightmost, like macOS)
+        let date = st.bar_date(DateShows::Day);
+        let time = st.bar_clock(st.now);
+        let label = if date.is_empty() { time } else { format!("{date}  {time}") };
+        let tw = ui.p.measure(&label, 12.5, 500) + 12.0;
+        let cr = take(tw, 6.0);
+        ui.spot(cr, tr("Home"), 6.0, Act::Toggle(What::Home));
+        ui.center(&label, cr, 12.5, 500, c.text);
 
-    // Quick settings / Control Center icon
-    let qr = take(26.0, 4.0);
-    ui.spot(qr, tr("Quick settings"), 6.0, Act::Toggle(What::Quick(Quick::Main)));
-    ui.p.icon(g::SLIDERS, qr, 13.5, c.text);
+        // Quick settings / Control Center icon
+        let qr = take(26.0, 4.0);
+        ui.spot(qr, tr("Quick settings"), 6.0, Act::Toggle(What::Quick(Quick::Main)));
+        ui.p.icon(g::SLIDERS, qr, 13.5, c.text);
 
-    // Search icon
-    let sr = take(26.0, 4.0);
-    ui.spot(sr, tr("Search"), 6.0, Act::Toggle(What::Start));
-    ui.p.icon(g::SEARCH, sr, 13.5, c.text);
+        // Search icon
+        let sr = take(26.0, 4.0);
+        ui.spot(sr, tr("Search"), 6.0, Act::Toggle(What::Start));
+        ui.p.icon(g::SEARCH, sr, 13.5, c.text);
 
-    // Wi-Fi / Network
-    let nr = take(26.0, 4.0);
-    ui.spot(nr, tr("Network"), 6.0, Act::Toggle(What::Quick(Quick::Wifi)));
-    let (ng, nc) = if st.net.flight { (g::AIRPLANE, c.text) } else { (net_glyph(st), if st.net.online { c.text } else { c.dim }) };
-    ui.p.icon(ng, nr, 14.0, nc);
+        // Wi-Fi / Network
+        let nr = take(26.0, 4.0);
+        ui.spot(nr, tr("Network"), 6.0, Act::Toggle(What::Quick(Quick::Wifi)));
+        let (ng, nc) = if st.net.flight { (g::AIRPLANE, c.text) } else { (net_glyph(st), if st.net.online { c.text } else { c.dim }) };
+        ui.p.icon(ng, nr, 14.0, nc);
 
-    // Volume
-    let vr = take(26.0, 6.0);
-    ui.spot(vr, tr("Sound"), 6.0, Act::Toggle(What::Quick(Quick::Sound)));
-    ui.p.icon(volume_glyph(st), vr, 14.0, if st.sound.muted { c.dim } else { c.text });
+        // Volume
+        let vr = take(26.0, 6.0);
+        ui.spot(vr, tr("Sound"), 6.0, Act::Toggle(What::Quick(Quick::Sound)));
+        ui.p.icon(volume_glyph(st), vr, 14.0, if st.sound.muted { c.dim } else { c.text });
 
-    // Battery (only on devices with a battery)
-    if let Some(b) = &st.battery {
-        let pct = smooth_core::i18n::percent(b.percent);
-        let bw = 20.0 + ui.p.measure(&pct, 12.0, 500) + 10.0;
-        let br = take(bw, 8.0);
-        ui.spot(br, tr("Power"), 6.0, Act::Toggle(What::Quick(Quick::Power)));
-        let icon_r = rect(br.x + 4.0, br.y, 18.0, br.h);
-        ui.p.icon(battery_glyph(b), icon_r, 15.5, battery_color(b, &c, c.text));
-        ui.text(&pct, rect(icon_r.right() + 2.0, br.y, bw - 22.0, br.h), 12.0, 500, c.text);
-    }
+        // Battery (only on devices with a battery)
+        if let Some(b) = &st.battery {
+            let pct = smooth_core::i18n::percent(b.percent);
+            let bw = 20.0 + ui.p.measure(&pct, 12.0, 500) + 10.0;
+            let br = take(bw, 8.0);
+            ui.spot(br, tr("Power"), 6.0, Act::Toggle(What::Quick(Quick::Power)));
+            let icon_r = rect(br.x + 4.0, br.y, 18.0, br.h);
+            ui.p.icon(battery_glyph(b), icon_r, 15.5, battery_color(b, &c, c.text));
+            ui.text(&pct, rect(icon_r.right() + 2.0, br.y, bw - 22.0, br.h), 12.0, 500, c.text);
+        }
 
-    // Weather
-    if let Some(w) = &st.weather {
-        let deg = degrees(st, w.temp);
-        let ww = 18.0 + ui.p.measure(&deg, 12.0, 500) + 10.0;
-        let wr = take(ww, 8.0);
-        ui.spot(wr, tr("Weather"), 6.0, Act::Toggle(What::Weather));
-        ui.center(sky_glyph(w.sky, w.day), rect(wr.x + 2.0, wr.y, 18.0, wr.h), 13.0, 400, c.text);
-        ui.text(&deg, rect(wr.x + 20.0, wr.y, ww - 22.0, wr.h), 12.0, 500, c.text);
+        // Weather
+        if let Some(w) = &st.weather {
+            let deg = degrees(st, w.temp);
+            let ww = 18.0 + ui.p.measure(&deg, 12.0, 500) + 10.0;
+            let wr = take(ww, 8.0);
+            ui.spot(wr, tr("Weather"), 6.0, Act::Toggle(What::Weather));
+            ui.center(sky_glyph(w.sky, w.day), rect(wr.x + 2.0, wr.y, 18.0, wr.h), 13.0, 400, c.text);
+            ui.text(&deg, rect(wr.x + 20.0, wr.y, ww - 22.0, wr.h), 12.0, 500, c.text);
+        }
     }
 
     // Compact AI limits (logo inside ring + %)
     let ai_cfg = &st.cfg.ai;
     let plans: Vec<_> = on_bar(st).filter(|(_, w)| !w.is_empty()).collect();
-    if !plans.is_empty() {
+    if !plans.is_empty() && (st.cfg.bar.on_top(Island::Ai) || st.cfg.bar.top.is_empty() || st.cfg.bar.zone(Island::Ai).is_none()) {
         let mut total_w = 8.0;
         let items: Vec<_> = plans
             .into_iter()
@@ -112,6 +115,147 @@ pub fn top_bar(ui: &mut Ui) {
             super::marks::draw(ui.p, &p.maker, rr.center(9.5, 9.5), col);
             ui.text(&pct, rect(rr.right() + 4.0, ar.y, w - 24.0, ar.h), 11.5, 600, c.text);
             ax += w + 8.0;
+        }
+    }
+
+    // Extra islands explicitly placed in the Top bar (left side, left-to-right).
+    let mut lx = 10.0;
+    let mut put = |w: f32, gap: f32| -> Rect {
+        let r = rect(lx, 2.0, w, h - 4.0);
+        lx += w + gap;
+        r
+    };
+    for &i in &st.cfg.bar.top {
+        match i {
+            Island::Status | Island::Ai => {}
+            Island::Apps => {
+                let r = put(28.0, 6.0);
+                ui.spot(r, tr("Start"), 6.0, Act::Toggle(What::Start));
+                ui.p.icon(g::APPS, r, 14.0, c.text);
+            }
+            Island::Pill => {
+                let label = st.track.as_ref().map_or_else(|| tr("Home").to_string(), |t| t.title.clone());
+                let max_w = 180.0_f32;
+                let lw = (ui.p.measure(&label, 12.0, 500) + 26.0).min(max_w);
+                let r = put(lw, 6.0);
+                ui.spot(r, &label, 6.0, Act::Toggle(What::Home));
+                ui.p.icon(if st.track.is_some() { g::SOUND } else { g::HOME }, rect(r.x + 4.0, r.y, 16.0, r.h), 12.5, c.accent);
+                ui.text(&label, rect(r.x + 22.0, r.y, r.w - 26.0, r.h), 12.0, 500, c.text);
+            }
+            Island::Memory => {
+                let v = part(st.stats.mem_used, st.stats.mem_total);
+                let txt = percent(v);
+                let w = 22.0 + ui.p.measure(&txt, 11.5, 600) + 8.0;
+                let r = put(w, 6.0);
+                ui.spot(r, tr("Memory"), 6.0, Act::Toggle(What::Widget(Island::Memory)));
+                let rr = rect(r.x + 2.0, r.y, 18.0, r.h);
+                ui.p.ring(rr.cx(), rr.cy(), 7.0, 1.8, v, load_color(&c, v), load_track(&c, v));
+                ui.text(&txt, rect(rr.right() + 4.0, r.y, w - 24.0, r.h), 11.5, 600, c.text);
+            }
+            Island::Cpu => {
+                let v = st.stats.cpu;
+                let txt = percent(v);
+                let w = 22.0 + ui.p.measure(&txt, 11.5, 600) + 8.0;
+                let r = put(w, 6.0);
+                ui.spot(r, tr("Processor"), 6.0, Act::Toggle(What::Widget(Island::Cpu)));
+                let rr = rect(r.x + 2.0, r.y, 18.0, r.h);
+                ui.p.ring(rr.cx(), rr.cy(), 7.0, 1.8, v, load_color(&c, v), load_track(&c, v));
+                ui.text(&txt, rect(rr.right() + 4.0, r.y, w - 24.0, r.h), 11.5, 600, c.text);
+            }
+            Island::Gpu => {
+                if let (Some(g_stat), _) = gpu(st) {
+                    let v = g_stat.load;
+                    let txt = percent(v);
+                    let w = 22.0 + ui.p.measure(&txt, 11.5, 600) + 8.0;
+                    let r = put(w, 6.0);
+                    ui.spot(r, tr("Graphics card"), 6.0, Act::Toggle(What::Widget(Island::Gpu)));
+                    let rr = rect(r.x + 2.0, r.y, 18.0, r.h);
+                    ui.p.ring(rr.cx(), rr.cy(), 7.0, 1.8, v, load_color(&c, v), load_track(&c, v));
+                    ui.text(&txt, rect(rr.right() + 4.0, r.y, w - 24.0, r.h), 11.5, 600, c.text);
+                }
+            }
+            Island::Disk => {
+                if let Some(d) = disk(st) {
+                    let v = if d.total > 0 { 1.0 - part(d.free, d.total) } else { 0.0 };
+                    let txt = percent(v);
+                    let w = 22.0 + ui.p.measure(&txt, 11.5, 600) + 8.0;
+                    let r = put(w, 6.0);
+                    ui.spot(r, tr("Disk"), 6.0, Act::Toggle(What::Widget(Island::Disk)));
+                    let rr = rect(r.x + 2.0, r.y, 18.0, r.h);
+                    ui.p.ring(rr.cx(), rr.cy(), 7.0, 1.8, v, load_color(&c, v), load_track(&c, v));
+                    ui.text(&txt, rect(rr.right() + 4.0, r.y, w - 24.0, r.h), 11.5, 600, c.text);
+                }
+            }
+            Island::Network => {
+                let txt = format!("↓{}  ↑{}", speed(&st.cfg.bar, st.stats.down), speed(&st.cfg.bar, st.stats.up));
+                let w = ui.p.measure(&txt, 11.5, 600) + 12.0;
+                let r = put(w, 6.0);
+                ui.spot(r, tr("Network"), 6.0, Act::Toggle(What::Widget(Island::Network)));
+                ui.center(&txt, r, 11.5, 600, c.text);
+            }
+            Island::Github => {
+                let today = week(st, Date::of(st.now)).0;
+                let txt = today.to_string();
+                let w = 20.0 + ui.p.measure(&txt, 11.5, 600) + 10.0;
+                let r = put(w, 6.0);
+                ui.spot(r, "GitHub", 6.0, Act::Toggle(What::Widget(Island::Github)));
+                ui.p.icon(g::CODE, rect(r.x + 3.0, r.y, 16.0, r.h), 13.0, c.text);
+                ui.text(&txt, rect(r.x + 20.0, r.y, w - 24.0, r.h), 11.5, 600, c.text);
+            }
+            Island::ScreenTime => {
+                let txt = span(st.screen.total(Date::of(st.now)));
+                let w = 20.0 + ui.p.measure(&txt, 11.5, 600) + 10.0;
+                let r = put(w, 6.0);
+                ui.spot(r, tr("Screen time"), 6.0, Act::Toggle(What::Widget(Island::ScreenTime)));
+                ui.p.icon(g::CLOCK, rect(r.x + 3.0, r.y, 16.0, r.h), 12.5, c.dim);
+                ui.text(&txt, rect(r.x + 20.0, r.y, w - 24.0, r.h), 11.5, 600, c.text);
+            }
+            Island::Wallpaper => {
+                let r = put(26.0, 6.0);
+                ui.spot(r, tr("Wallpaper"), 6.0, Act::Toggle(What::Widget(Island::Wallpaper)));
+                ui.p.icon(g::PICTURE, r, 13.5, c.text);
+            }
+            Island::Tray => {
+                let r = put(26.0, 6.0);
+                ui.spot(r, tr("Tray icons"), 6.0, Act::Toggle(What::Quick(Quick::Tray)));
+                ui.p.icon(g::DOWN, r, 12.5, c.text);
+            }
+            Island::Desktops => {
+                let txt = format!("{}/{}", st.desks.shown + 1, st.desks.all.len().max(1));
+                let w = ui.p.measure(&txt, 11.5, 600) + 14.0;
+                let r = put(w, 6.0);
+                ui.spot(r, tr("Desktops"), 6.0, Act::Toggle(What::Widget(Island::Desktops)));
+                ui.center(&txt, r, 11.5, 600, c.text);
+            }
+            Island::ShowDesktop => {
+                let r = put(26.0, 6.0);
+                ui.spot(r, tr("Show desktop"), 6.0, Act::ShowDesktop);
+                ui.p.icon(g::SCREEN, r, 13.5, c.text);
+            }
+        }
+    }
+
+    // Active download chip inside the top bar when `bar.top_downloads` is enabled.
+    if st.cfg.bar.top_downloads {
+        if let Some(d) = &st.active_download {
+            let frac = d.total.filter(|&t| t > 0).map_or(0.65, |t| (d.done as f32 / t as f32).clamp(0.0, 1.0));
+            let stat = match d.total.filter(|&t| t > 0) {
+                Some(t) => percent(d.done as f32 / t as f32),
+                None => bytes(d.done),
+            };
+            let max_name = 140.0_f32;
+            let nw = ui.p.measure(&d.name, 11.5, 600).min(max_name);
+            let sw = ui.p.measure(&stat, 11.5, 600);
+            let w = 24.0 + nw + 8.0 + sw + 10.0;
+            if lx + w < x - 12.0 {
+                let r = put(w, 8.0);
+                ui.spot(r, &d.name, 6.0, Act::Reveal(d.path.clone()));
+                let rr = rect(r.x + 2.0, r.y, 18.0, r.h);
+                ui.p.ring(rr.cx(), rr.cy(), 7.0, 1.8, frac, c.accent, c.track);
+                ui.center("↓", rr, 9.5, 700, c.text);
+                ui.text(&d.name, rect(rr.right() + 4.0, r.y, nw, r.h), 11.5, 600, c.text);
+                ui.text(&stat, rect(rr.right() + 4.0 + nw + 6.0, r.y, sw + 4.0, r.h), 11.5, 600, c.dim);
+            }
         }
     }
 }

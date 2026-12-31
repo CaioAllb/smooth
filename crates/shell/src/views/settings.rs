@@ -376,6 +376,7 @@ fn keys_of(p: Page) -> &'static [&'static str] {
             "bar.reserve_space",
             "bar.distance",
             "bar.backing",
+            "bar.top_bar",
             "bar.locked",
             "bar.scrolling",
         ],
@@ -419,7 +420,6 @@ fn keys_of(p: Page) -> &'static [&'static str] {
             "bar.hop",
             "bar.round_icons",
             "bar.squircle_icons",
-            "bar.top_bar",
             "bar.recycle_bin",
             "bar.middle_click_closes",
             "bar.several",
@@ -692,6 +692,9 @@ fn bar(l: &mut List) {
         let ends = if cfg.bar.edge.upright() { tr("Maximised windows end beside it") } else { tr("Maximised windows end above it") };
         l.toggle(tr("Keep space for the bar"), ends, cfg.bar.reserve_space, |c| c.bar.reserve_space ^= true);
     }
+    if cfg.bar.edge != Edge::Top {
+        l.toggle(tr("Top menu bar"), tr("Slim glass bar at the top with status, AI limits, search and clock"), cfg.bar.top_bar, |c| c.bar.top_bar ^= true);
+    }
     hiding_note(l, cfg.bar.hide);
     if cfg.bar.hide != Hide::Never || st.choice().iter().any(|d| cfg.bar.hide_on(&d.key) != Hide::Never) {
         l.toggle(tr("Glow at the screen edge"), "", cfg.bar.edge_glow, |c| c.bar.edge_glow ^= true);
@@ -748,18 +751,18 @@ fn islands(l: &mut List) {
         false => [tr("Left"), tr("Right")],
     };
     for i in Island::ALL.iter().copied() {
+        let on_top = cfg.bar.on_top(i);
         let now = cfg.bar.zone(i);
-        let places = [(tr("Off"), None), (ends[0], Some(Zone::Left)), (tr("Middle"), Some(Zone::Middle)), (ends[1], Some(Zone::Right))];
-        // The tray is there as soon as something is pinned to it.
-        let places = places.iter().filter(|p| p.1.is_some() || !i.fixed() && i != Island::Tray);
-        let places: Vec<_> = places
-            .map(|(name, z)| {
-                (*name, now == *z, {
-                    let z = *z;
-                    Rc::new(move |c: &mut Config| c.bar.put(i, z)) as Change
-                })
-            })
-            .collect();
+        let placed = now.is_some() || on_top;
+        let mut places: Vec<(&str, bool, Change)> = vec![
+            (tr("Off"), now.is_none() && !on_top, Rc::new(move |c: &mut Config| c.bar.put(i, None))),
+            (ends[0], now == Some(Zone::Left) && !on_top, Rc::new(move |c: &mut Config| c.bar.put(i, Some(Zone::Left)))),
+            (tr("Middle"), now == Some(Zone::Middle) && !on_top, Rc::new(move |c: &mut Config| c.bar.put(i, Some(Zone::Middle)))),
+            (ends[1], now == Some(Zone::Right) && !on_top, Rc::new(move |c: &mut Config| c.bar.put(i, Some(Zone::Right)))),
+        ];
+        if cfg.bar.edge != Edge::Top {
+            places.push((tr("Top bar"), on_top, Rc::new(move |c: &mut Config| c.bar.put_top(i))));
+        }
         match i {
             Island::Tray if !cfg.bar.has_tray() => {}
             _ => {
@@ -767,7 +770,7 @@ fn islands(l: &mut List) {
                 l.pick(island_name(i), sub, &places)
             }
         }
-        if i == Island::Disk && now.is_some() {
+        if i == Island::Disk && placed {
             l.pick(tr("On the disk island"), "", picks!(cfg.bar.disk, bar.disk; tr("Free space") => DiskShows::Free, tr("Activity") => DiskShows::Activity));
             // Known since the island measures them.
             if st.stats.disks.len() > 1 {
@@ -780,7 +783,7 @@ fn islands(l: &mut List) {
                 l.select(tr("Drive"), "", &name, widest, Menu::Drive);
             }
         }
-        if i == Island::Network && now.is_some() {
+        if i == Island::Network && placed {
             // Its name is known from the menu, and before that from measuring it.
             let id = &cfg.bar.adapter;
             let name = match st.adapters.iter().find(|a| a.id == *id) {
@@ -794,7 +797,7 @@ fn islands(l: &mut List) {
             let bytes = format!("{}{}", tr("MB"), tr("/s"));
             l.pick(tr("Speeds"), "", picks!(cfg.bar.bits, bar.bits; bytes.as_str() => false, tr("Mbps") => true));
         }
-        if i == Island::Gpu && now.is_some() {
+        if i == Island::Gpu && placed {
             let (cards, card) = (st.cards(), cfg.bar.card.as_str());
             if cards.len() > 1 || !card.is_empty() {
                 let name = match card {
@@ -814,7 +817,7 @@ fn islands(l: &mut List) {
                 picks!(cfg.bar.gpu, bar.gpu; tr("Load") => GpuShows::Load, tr("Video memory") => GpuShows::Memory, tr("Temperature") => GpuShows::Temperature),
             );
         }
-        if i == Island::Desktops && now.is_some() {
+        if i == Island::Desktops && placed {
             l.pick(tr("On the desktops island"), "", picks!(cfg.bar.desktops, bar.desktops; tr("Dots") => Desks::Dots, tr("Numbers") => Desks::Numbers));
         }
     }
@@ -913,7 +916,47 @@ fn pill(l: &mut List) {
         l.toggle(tr("The player on its own"), tr("A click on the music opens only the player instead of all of Home"), cfg.pill.player, |c| c.pill.player ^= true);
         l.toggle(tr("Lyrics"), tr("Title and artist of what plays go to lrclib.net"), cfg.pill.lyrics, |c| c.pill.lyrics ^= true);
     }
-    l.toggle(tr("Active downloads"), tr("Show Steam and browser downloads live in the pill"), cfg.pill.downloads, |c| c.pill.downloads ^= true);
+    let dl_now = (cfg.pill.downloads, cfg.bar.top_downloads);
+    l.pick(
+        tr("Active downloads"),
+        tr("Show Steam and browser downloads live in the pill or top bar"),
+        &[
+            (
+                tr("Off"),
+                dl_now == (false, false),
+                Rc::new(|c: &mut Config| {
+                    c.pill.downloads = false;
+                    c.bar.top_downloads = false;
+                }) as Change,
+            ),
+            (
+                tr("Pill"),
+                dl_now == (true, false),
+                Rc::new(|c: &mut Config| {
+                    c.pill.downloads = true;
+                    c.bar.top_downloads = false;
+                }),
+            ),
+            (
+                tr("Top bar"),
+                dl_now == (false, true),
+                Rc::new(|c: &mut Config| {
+                    c.pill.downloads = false;
+                    c.bar.top_downloads = true;
+                    c.bar.top_bar = true;
+                }),
+            ),
+            (
+                tr("Both"),
+                dl_now == (true, true),
+                Rc::new(|c: &mut Config| {
+                    c.pill.downloads = true;
+                    c.bar.top_downloads = true;
+                    c.bar.top_bar = true;
+                }),
+            ),
+        ],
+    );
     if st.bright.is_some() {
         l.toggle(tr("Brightness"), tr("The pill shows it instead of the Windows bubble"), cfg.pill.brightness, |c| c.pill.brightness ^= true);
     }
@@ -958,7 +1001,6 @@ fn apps(l: &mut List) {
     }
     l.toggle(tr("Round off square icons"), "", cfg.bar.round_icons, |c| c.bar.round_icons ^= true);
     l.toggle(tr("Liquid Glass 3D icons"), tr("Frame taskbar icons in 3D rounded squares"), cfg.bar.squircle_icons, |c| c.bar.squircle_icons ^= true);
-    l.toggle(tr("Top menu bar"), tr("Slim glass bar at the top with status, AI limits, search and clock"), cfg.bar.top_bar, |c| c.bar.top_bar ^= true);
     l.pick(tr("Marks under open apps"), "", picks!(cfg.bar.marks, bar.marks; tr("Dots") => Marks::Dots, tr("Lines") => Marks::Lines, tr("Off") => Marks::None));
     switcher(l);
     // Those that were chosen stay in the list while they are closed, or they could not be switched off.

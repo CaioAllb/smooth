@@ -513,6 +513,12 @@ pub struct Bar {
     pub squircle_icons: bool,
     /// Show a slim macOS-style translucent menu bar at the top edge (with AI limits, status icons, search, and clock).
     pub top_bar: bool,
+    /// Islands explicitly moved to the top menu bar.
+    pub top: Vec<Island>,
+    /// Show active Steam and browser downloads live in the top menu bar.
+    pub top_downloads: bool,
+    /// Fixed islands (Pill, Status, Apps) explicitly switched off from the bar.
+    pub hidden_islands: Vec<Island>,
     /// Behind the apps.
     pub recycle_bin: bool,
     pub middle_click_closes: bool,
@@ -653,18 +659,43 @@ impl Bar {
     pub fn zone(&self, i: Island) -> Option<Zone> {
         Self::ZONES.into_iter().find(|z| self.row(*z).contains(&i))
     }
+    /// Whether an island is placed in the top menu bar.
+    pub fn on_top(&self, i: Island) -> bool {
+        self.top.contains(&i)
+    }
     /// Show an island in that row, or take it off the bar. A new one joins on the side of the middle, so that
     /// whatever is in the corner stays there. Only the button for the desktop belongs into the corner itself.
     pub fn put(&mut self, i: Island, to: Option<Zone>) {
-        if self.zone(i) == to {
+        if self.zone(i) == to && !self.on_top(i) {
+            if to.is_none() && i.fixed() && !self.hidden_islands.contains(&i) {
+                self.hidden_islands.push(i);
+            }
             return;
         }
         for z in Self::ZONES {
             self.row_mut(z).retain(|x| *x != i);
         }
-        let Some(z) = to else { return };
+        self.top.retain(|x| *x != i);
+        self.hidden_islands.retain(|x| *x != i);
+        let Some(z) = to else {
+            if i.fixed() {
+                self.hidden_islands.push(i);
+            }
+            return;
+        };
         let row = self.row_mut(z);
         row.insert(if z == Zone::Right && i != Island::ShowDesktop { 0 } else { row.len() }, i);
+    }
+    /// Move an island to the top menu bar and enable it.
+    pub fn put_top(&mut self, i: Island) {
+        for z in Self::ZONES {
+            self.row_mut(z).retain(|x| *x != i);
+        }
+        self.hidden_islands.retain(|x| *x != i);
+        if !self.top.contains(&i) {
+            self.top.push(i);
+        }
+        self.top_bar = true;
     }
     /// Move an island into a row, behind another one there, or to its beginning.
     pub fn move_to(&mut self, i: Island, to: Zone, after: Option<Island>) {
@@ -704,7 +735,7 @@ impl Bar {
     /// The islands of the beginning in their places. What was pinned to the bar stays pinned.
     pub fn reset_layout(&mut self) {
         let new = Bar::default();
-        (self.left, self.order, self.right) = (new.left, new.order, new.right);
+        (self.left, self.order, self.right, self.top, self.hidden_islands) = (new.left, new.order, new.right, new.top, new.hidden_islands);
         self.place_tray();
         for s in self.screens.values_mut() {
             s.without.clear();
@@ -757,8 +788,10 @@ impl Bar {
         for z in [Zone::Left, Zone::Right, Zone::Middle] {
             self.row_mut(z).retain(|i| seen.insert(*i));
         }
+        self.top.retain(|i| seen.insert(*i));
+        self.hidden_islands.retain(|i| i.fixed() && !seen.contains(i));
         for (must, at) in [(Island::Pill, self.order.len() / 2), (Island::Status, 0), (Island::Apps, usize::MAX)] {
-            if !seen.contains(&must) {
+            if !seen.contains(&must) && !self.hidden_islands.contains(&must) {
                 self.order.insert(at.min(self.order.len()), must);
             }
         }
@@ -1169,6 +1202,9 @@ impl Default for Bar {
             round_icons: false,
             squircle_icons: true,
             top_bar: false,
+            top: vec![],
+            top_downloads: false,
+            hidden_islands: vec![],
             recycle_bin: false,
             middle_click_closes: false,
             several: Several::Next,

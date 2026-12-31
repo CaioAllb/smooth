@@ -587,7 +587,7 @@ impl App {
         if a.st.cfg.alerts.downloads {
             os::downloads::watch(a.link.post(Msg::Downloaded));
         }
-        if a.st.cfg.pill.downloads {
+        if a.st.cfg.pill.downloads || a.st.cfg.bar.top_downloads {
             os::downloads::watch_active(a.link.post(Msg::ActiveDownload));
         }
         os::apps::watch(a.link.post(|()| Msg::AppsChanged));
@@ -2304,8 +2304,10 @@ impl App {
         let follow = |h: Hide| h == Hide::Covered || h == Hide::Always && matches!(c.bar.edge, Edge::Top | Edge::Right);
         wins::FOLLOW.store(c.bar.backing == Backing::Filled || self.screens.iter().any(|s| follow(self.st.hide_on(s.m.id))), Relaxed);
         let on = c.bar.reserve_space && c.general.replace_taskbar && !self.run.trial && !self.xbox;
+        let top_on = c.bar.top_bar && c.bar.edge != Edge::Top && !self.run.trial && !self.xbox;
         for s in &mut self.screens {
             s.reserve(&self.st, on && self.st.hide_on(s.m.id) == Hide::Never);
+            s.reserve_top(top_on);
         }
     }
 
@@ -3532,7 +3534,7 @@ impl App {
             let g = &c.general;
             let hides: Vec<Hide> = self.st.displays.iter().map(|d| c.bar.hide_on(&d.key)).collect();
             let keys = (g.win_key, c.search.windows_start, g.alt_tab, g.media_keys, g.clips_key && c.feeds.clipboard, g.search_key);
-            (hides, g.replace_taskbar, keys, c.home.notifications, c.bar.reserve_space, c.bar.hide, c.bar.backing)
+            (hides, g.replace_taskbar, keys, c.home.notifications, c.bar.reserve_space, c.bar.top_bar, c.bar.hide, c.bar.backing)
         };
         if g(&was) != g(&now) {
             self.take_over();
@@ -3553,9 +3555,9 @@ impl App {
                 os::downloads::watch(self.link.post(Msg::Downloaded));
             }
         }
-        if was.pill.downloads != now.pill.downloads {
+        if (was.pill.downloads || was.bar.top_downloads) != (now.pill.downloads || now.bar.top_downloads) {
             os::downloads::stop_active();
-            if now.pill.downloads {
+            if now.pill.downloads || now.bar.top_downloads {
                 os::downloads::watch_active(self.link.post(Msg::ActiveDownload));
             } else {
                 self.st.active_download = None;

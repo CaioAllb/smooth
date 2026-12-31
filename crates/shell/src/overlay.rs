@@ -244,6 +244,8 @@ pub struct Overlay {
     thumbs_for: Vec<(isize, Rect)>,
     strip: Option<Strip>,
     strip_tries: u8,
+    top_strip: Option<Strip>,
+    top_strip_tries: u8,
     pub bar: Vec<(Island, Surface)>,
     /// What takes each of them over the edge and back.
     carriers: Vec<(Island, Carrier)>,
@@ -338,6 +340,8 @@ impl Overlay {
             thumbs_for: vec![],
             strip: None,
             strip_tries: 0,
+            top_strip: None,
+            top_strip_tries: 0,
             bar: vec![],
             carriers: vec![],
             pop: None,
@@ -461,18 +465,37 @@ impl Overlay {
         let deep = (layout::strip(st) * self.scale).round() as i32;
         self.strip.get_or_insert_with(|| Strip::new(self.show, win::STRIP)).set(&self.m, self.edge, deep);
     }
+    /// Keep maximised windows below the top menu bar using `self.input` (one AppBar per HWND).
+    pub fn reserve_top(&mut self, on: bool) {
+        if !on {
+            self.top_strip = None;
+            self.top_strip_tries = 0;
+            return;
+        }
+        let deep = (views::bar::TOP_BAR_H * self.scale).round() as i32;
+        self.top_strip.get_or_insert_with(|| Strip::new(self.input, win::STRIP)).set(&self.m, Edge::Top, deep);
+    }
     /// Reserve the strip again if Explorer dropped it from this screen's work area. As a new one, since the old one may still
     /// be on Explorer's list without counting.
     pub fn check_strip(&mut self, st: &State) {
         // With several screens Explorer takes seconds for all of them. A strip it has not come to yet is not lost.
-        if self.strip.is_none() || !smooth_platform::taskbar::calm(Duration::from_secs(1)) {
+        if !smooth_platform::taskbar::calm(Duration::from_secs(1)) {
             return;
         }
-        let deep = (layout::strip(st) * self.scale).round() as i32;
         let Some(work) = smooth_platform::taskbar::work_area(self.m.id) else { return };
-        if ask_again(&mut self.strip_tries, smooth_platform::taskbar::strip_uncovered(work, &self.m, self.edge, deep)) {
-            self.strip = None;
-            self.reserve(st, true);
+        if self.strip.is_some() {
+            let deep = (layout::strip(st) * self.scale).round() as i32;
+            if ask_again(&mut self.strip_tries, smooth_platform::taskbar::strip_uncovered(work, &self.m, self.edge, deep)) {
+                self.strip = None;
+                self.reserve(st, true);
+            }
+        }
+        if self.top_strip.is_some() {
+            let deep = (views::bar::TOP_BAR_H * self.scale).round() as i32;
+            if ask_again(&mut self.top_strip_tries, smooth_platform::taskbar::strip_uncovered(work, &self.m, Edge::Top, deep)) {
+                self.top_strip = None;
+                self.reserve_top(true);
+            }
         }
     }
     /// The part of the monitor the bar needs, down to the edge: `left, top, right, bottom`.
