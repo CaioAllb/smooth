@@ -460,8 +460,7 @@ impl App {
             }
             Act::TodoClear => {
                 self.st.todos.clear();
-                self.save_store();
-                self.dirty |= topic::LISTS;
+                self.todos_changed();
             }
             Act::ClearRecent => {
                 let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
@@ -687,7 +686,7 @@ impl App {
             Act::Unlist(p) => {
                 self.st.recent.retain(|r| !r.1.eq_ignore_ascii_case(&p));
                 self.dirty |= topic::SEARCH;
-                jobs::forget_recent(&self.link, p);
+                jobs::forget_recent(&self.link, p, self.st.cfg.search.recent_since);
             }
             Act::Reveal(p) => {
                 self.expect();

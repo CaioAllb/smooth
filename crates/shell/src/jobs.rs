@@ -411,11 +411,11 @@ pub fn documents(link: &Link, id: String) {
     thread("documents", move || link.send(Msg::Documents(turn, os::jumps::recent(&id))));
 }
 /// Without this one, and with the next in its place.
-pub fn forget_recent(link: &Link, path: String) {
+pub fn forget_recent(link: &Link, path: String, since: Option<u64>) {
     let link = link.clone();
     thread("recent", move || {
         os::apps::forget_recent(&path);
-        link.send(Msg::Recent(os::apps::recent(6)))
+        link.send(Msg::Recent(os::apps::recent(6, since)))
     });
 }
 pub fn wallpapers(link: &Link) {
