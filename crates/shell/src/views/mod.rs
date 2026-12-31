@@ -127,7 +127,7 @@ pub fn topics(w: &What) -> u32 {
         What::Menu(_) => VIEW,
         What::Tip(_) => 0,
         What::Note => NOTES | ICONS,
-        What::TopBar => CLOCK | NET | SOUND | POWER | WEATHER | AI | VIEW | EDIT,
+        What::TopBar => CLOCK | NET | SOUND | POWER | WEATHER | LIMITS | VIEW | EDIT,
         What::Settings(_) | What::Welcome(_) => VIEW | EDIT | ICONS | UPDATE | PLAYERS,
     }
 }

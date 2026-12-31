@@ -586,11 +586,8 @@ impl Overlay {
         let mine = |p: &Option<Panel>| p.clone().filter(|p| p.monitor == self.m.id);
         let (panel, menu, tip) = (mine(&shown.panel), mine(&shown.menu), mine(&shown.picker).or_else(|| mine(&shown.tip)));
         let card = self.card(st).map(|c| Panel { what: What::Note, monitor: self.m.id, from: layout::corner(st, self.ctx, c, views::size(st, &sh, self.ctx, &What::Note)) });
-        let topbar = (st.cfg.bar.top_bar && st.cfg.bar.edge != Edge::Top && !self.kept_off).then(|| Panel {
-            what: What::TopBar,
-            monitor: self.m.id,
-            from: rect(0.0, 0.0, self.ctx.w, views::bar::TOP_BAR_H),
-        });
+        let topbar =
+            (st.cfg.bar.top_bar && st.cfg.bar.edge != Edge::Top && !self.kept_off).then(|| Panel { what: What::TopBar, monitor: self.m.id, from: rect(0.0, 0.0, self.ctx.w, views::bar::TOP_BAR_H) });
         // On a screen where its island is left out, a panel floats.
         let owner = |w: &What| grows_from(st, w).filter(|o| st.islands_on(self.m.id).any(|i| i == *o));
         let grown = panel.as_ref().and_then(|p| Some((owner(&p.what)?, views::size(st, &sh, self.ctx, &p.what))));

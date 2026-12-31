@@ -26,7 +26,7 @@ pub const TOP_BAR_H: f32 = 28.0;
 pub fn top_bar(ui: &mut Ui) {
     let (st, c) = (ui.st, ui.c);
     let area = ui.p.area();
-    ui.p.fill(rect(0.0, area.h - 1.0, area.w, 1.0), 0.0, c.rim.alpha(0.35));
+    ui.p.fill(rect(0.0, area.h - 1.0, area.w, 1.0), 0.0, c.rim.0.alpha(0.35));
 
     let mut x = area.w - 10.0;
     let h = area.h;
