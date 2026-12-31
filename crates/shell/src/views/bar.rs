@@ -868,7 +868,8 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
                     f.add(if ringed { size } else { mark }, |ui, r| {
                         limit_rings(ui, r, windows, (size - width) / 2.0, width, if quiet { c.dim } else { c.accent });
                         if let Some(p) = p.filter(|_| marks) {
-                            super::marks::draw(ui.p, &p.maker, r.center(mark, mark), c.text);
+                            let col = if cfg.colour_icons { super::marks::color(&p.maker).unwrap_or(c.text) } else { c.text };
+                            super::marks::draw(ui.p, &p.maker, r.center(mark, mark), col);
                         }
                     });
                 }

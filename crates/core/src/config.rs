@@ -1080,6 +1080,8 @@ pub struct Ai {
     pub both: bool,
     pub count: Count,
     pub detail: Detail,
+    /// Show AI service symbols in their brand colour instead of monochrome.
+    pub colour_icons: bool,
     /// In the panel one card for each service, with its accounts in short lines.
     pub grouped: bool,
     pub warn: bool,
@@ -1335,6 +1337,7 @@ impl Default for Ai {
             both: false,
             count: Count::Left,
             detail: Detail::Marks,
+            colour_icons: false,
             grouped: false,
             warn: true,
             accounts: BTreeMap::new(),

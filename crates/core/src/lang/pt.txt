@@ -959,3 +959,5 @@ Shape = Formato
 Rounded = Arredondado
 Center = Centro
 None = Nenhum
+Coloured symbols = Símbolos coloridos
+Use each service's brand colour instead of monochrome = Usa a cor oficial de cada serviço em vez de monocromático

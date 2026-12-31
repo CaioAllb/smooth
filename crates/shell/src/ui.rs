@@ -654,12 +654,7 @@ pub fn icon_tile(img: &Bitmap) -> Option<(Color, Color, f32)> {
     if best.3 * 5 < samples.len() as u32 * 3 {
         return None;
     }
-    let col = Color {
-        r: (best.0 / best.3) as f32 / 255.0,
-        g: (best.1 / best.3) as f32 / 255.0,
-        b: (best.2 / best.3) as f32 / 255.0,
-        a: 1.0,
-    };
+    let col = Color { r: (best.0 / best.3) as f32 / 255.0, g: (best.1 / best.3) as f32 / 255.0, b: (best.2 / best.3) as f32 / 255.0, a: 1.0 };
     Some((col, col, 0.0))
 }
 

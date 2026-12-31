@@ -954,3 +954,5 @@ Shape = Kształt
 Rounded = Zaokrąglony
 Center = Środek
 None = Brak
+Coloured symbols = Coloured symbols
+Use each service's brand colour instead of monochrome = Use each service's brand colour instead of monochrome

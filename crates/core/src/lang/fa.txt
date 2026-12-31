@@ -964,3 +964,5 @@ Shape = Shape
 Rounded = Rounded
 Center = Center
 None = None
+Coloured symbols = Coloured symbols
+Use each service's brand colour instead of monochrome = Use each service's brand colour instead of monochrome
