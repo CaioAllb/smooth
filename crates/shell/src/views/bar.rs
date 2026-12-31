@@ -1087,7 +1087,10 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
                 None => Drawn::Letter(name.clone()),
             };
             let draw = if st.cfg.bar.squircle_icons {
-                let (top, bot, pad) = app_tile(&t.id, &name, c.dark);
+                let (top, bot, pad) = match &draw {
+                    Drawn::Icon(b, _) => icon_tile(b).unwrap_or_else(|| app_tile(&t.id, &name, c.dark)),
+                    _ => app_tile(&t.id, &name, c.dark),
+                };
                 Drawn::Tile(Box::new(draw), top, bot, pad)
             } else {
                 draw

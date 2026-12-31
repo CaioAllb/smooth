@@ -599,6 +599,70 @@ pub fn letter(p: &Painter, c: &Palette, name: &str, r: Rect) {
     p.text(&l, r, Ui::style(r.h * 0.5, 600, c.dim, Align::Center));
 }
 
+/// Samples the outer opaque edge of an icon. When most rays agree on one color
+/// (like circular/rounded icons such as Discord, Slack, Spotify, etc.), returns
+/// that color with zero padding so the squircle fills seamlessly instead of
+/// putting the icon on a dark square.
+pub fn icon_tile(img: &Bitmap) -> Option<(Color, Color, f32)> {
+    let (w, h) = (img.w, img.h);
+    if w < 8 || h < 8 || img.bgra.len() != (w * h * 4) as usize {
+        return None;
+    }
+    let (cx, cy) = ((w - 1) as f32 * 0.5, (h - 1) as f32 * 0.5);
+    let mut samples: Vec<(u8, u8, u8)> = Vec::with_capacity(32);
+    for i in 0..32 {
+        let ang = i as f32 * std::f32::consts::TAU / 32.0;
+        let (dx, dy) = (ang.cos() * cx, ang.sin() * cy);
+        for step in 0..=26 {
+            let t = 0.98 - step as f32 * 0.02;
+            let x = (cx + dx * t).round().clamp(0.0, (w - 1) as f32) as u32;
+            let y = (cy + dy * t).round().clamp(0.0, (h - 1) as f32) as u32;
+            let idx = ((y * w + x) * 4) as usize;
+            let a = img.bgra[idx + 3];
+            if a >= 210 {
+                let af = a as f32 / 255.0;
+                let r = (img.bgra[idx + 2] as f32 / af).clamp(0.0, 255.0).round() as u8;
+                let g = (img.bgra[idx + 1] as f32 / af).clamp(0.0, 255.0).round() as u8;
+                let b = (img.bgra[idx] as f32 / af).clamp(0.0, 255.0).round() as u8;
+                samples.push((r, g, b));
+                break;
+            }
+        }
+    }
+    if samples.len() < 16 {
+        return None;
+    }
+    let mut clusters: Vec<(u32, u32, u32, u32)> = Vec::new();
+    for (r, g, b) in &samples {
+        let mut matched = false;
+        for c in &mut clusters {
+            let (mr, mg, mb) = (c.0 / c.3, c.1 / c.3, c.2 / c.3);
+            if mr.abs_diff(*r as u32).max(mg.abs_diff(*g as u32)).max(mb.abs_diff(*b as u32)) <= 36 {
+                c.0 += *r as u32;
+                c.1 += *g as u32;
+                c.2 += *b as u32;
+                c.3 += 1;
+                matched = true;
+                break;
+            }
+        }
+        if !matched {
+            clusters.push((*r as u32, *g as u32, *b as u32, 1));
+        }
+    }
+    let best = clusters.into_iter().max_by_key(|c| c.3)?;
+    if best.3 * 5 < samples.len() as u32 * 3 {
+        return None;
+    }
+    let col = Color {
+        r: (best.0 / best.3) as f32 / 255.0,
+        g: (best.1 / best.3) as f32 / 255.0,
+        b: (best.2 / best.3) as f32 / 255.0,
+        a: 1.0,
+    };
+    Some((col, col, 0.0))
+}
+
 pub fn app_tile(id: &str, name: &str, dark: bool) -> (Color, Color, f32) {
     use smooth_core::color::rgb;
     let key = format!("{id} {name}").to_ascii_lowercase();
@@ -609,9 +673,15 @@ pub fn app_tile(id: &str, name: &str, dark: bool) -> (Color, Color, f32) {
     } else if key.contains("premiere") || key.contains("after effects") || key.contains("aftereffects") || key.contains("photoshop") || key.contains("illustrator") {
         (rgb(0x13135e), rgb(0x080838), 0.0)
     } else if key.contains("spotify") {
-        (rgb(0x202421), rgb(0x101211), 0.14)
+        (rgb(0x1ed760), rgb(0x1ed760), 0.0)
     } else if key.contains("discord") {
-        (rgb(0x2b2e43), rgb(0x171926), 0.13)
+        (rgb(0x5865f2), rgb(0x5865f2), 0.0)
+    } else if key.contains("slack") {
+        (rgb(0xffffff), rgb(0xffffff), 0.0)
+    } else if key.contains("steam") {
+        (rgb(0x1b467a), rgb(0x0c2142), 0.0)
+    } else if key.contains("notion") {
+        (rgb(0xffffff), rgb(0xf4f4f4), 0.04)
     } else if key.contains("chatgpt") || key.contains("codex") || key.contains("openai") {
         (rgb(0x22242a), rgb(0x121317), 0.16)
     } else if key.contains("antigravity") {
