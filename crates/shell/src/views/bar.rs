@@ -166,6 +166,39 @@ pub fn top_bar(ui: &mut Ui) {
             }
         }
     }
+
+    // Active Focus / Timer / Stopwatch centered in the middle of the top menu bar.
+    if let Some(t) = &st.timer {
+        let (time, full) = t.shown();
+        let label = if t.paused.is_some() {
+            tr("Paused")
+        } else if t.focus {
+            tr("Focus")
+        } else if t.counts_up() {
+            tr("Stopwatch")
+        } else {
+            tr("Timer")
+        };
+        let time_w = ui.p.measure(&time, 12.0, 600);
+        let label_w = ui.p.measure(label, 11.5, 400);
+        let w = 22.0 + 4.0 + time_w + 6.0 + label_w + 6.0 + 22.0 + 4.0;
+        let max_x = (x - w - 8.0).max(lx + 8.0);
+        if lx + w + 16.0 <= x {
+            let cx = ((area.w - w) / 2.0).clamp(lx + 8.0, max_x);
+            let r = rect(cx, 2.0, w, h - 4.0);
+            let info_r = rect(r.x, r.y, w - 26.0, r.h);
+            ui.spot(info_r, label, 6.0, Act::Toggle(What::Home));
+            let rr = rect(r.x + 2.0, r.y, 20.0, r.h);
+            ui.p.ring(rr.cx(), rr.cy(), 8.5, 1.9, full, c.accent, c.track);
+            ui.p.icon(if t.focus { g::FOCUS } else { g::TIMER }, rr, 9.0, c.text);
+            ui.text(&time, rect(rr.right() + 4.0, r.y, time_w + 2.0, r.h), 12.0, 600, c.text);
+            ui.text(label, rect(rr.right() + 4.0 + time_w + 6.0, r.y, label_w + 2.0, r.h), 11.5, 400, c.dim);
+            let br = rect(r.right() - 24.0, r.y, 22.0, r.h);
+            let (gl, bl) = if t.paused.is_some() { (g::PLAY, tr("Resume")) } else { (g::PAUSE, tr("Pause")) };
+            ui.spot(br, bl, 6.0, Act::TimerPause);
+            ui.p.icon(gl, br, 11.0, c.text);
+        }
+    }
 }
 
 fn draw_top_island(ui: &mut Ui, i: Island, _h: f32, put: &mut dyn FnMut(f32, f32) -> Rect) {
