@@ -398,7 +398,7 @@ impl App {
         if self.shown.menu.is_some() {
             slot == Slot::Menu
         } else {
-            self.st.start_folder.is_none() || slot == Slot::Sheet
+            self.st.start_folder.is_none() || self.panel() != Some(&What::Start) || slot == Slot::Sheet
         }
     }
 
@@ -685,7 +685,7 @@ impl App {
             return self.close(true);
         }
         // Dismiss only the top layer. The click must not launch an app behind the folder.
-        if self.shown.menu.is_none() && self.st.start_folder.is_some() && !matches!(hit, Some((Slot::Sheet, _))) {
+        if self.shown.menu.is_none() && self.st.start_folder.is_some() && self.panel() == Some(&What::Start) && !matches!(hit, Some((Slot::Sheet, _))) {
             return self.show_folder(None);
         }
         let Some((slot, place)) = hit else {
@@ -881,7 +881,9 @@ impl App {
             Grab::Start { win, .. } => {
                 self.cancel(Tick::StartGroup);
                 self.dirty |= topic::SEARCH;
-                if let Some(d) = self.st.pin_drag.take().filter(|d| win == h && button == Button::Left && d.folder == self.st.start_folder && self.panel() == Some(&What::Start)) {
+                if let Some(d) =
+                    self.st.pin_drag.take().filter(|d| win == h && button == Button::Left && d.folder == self.st.start_folder && matches!(self.panel(), Some(What::Start | What::StartFolder(_))))
+                {
                     let mut pins = self.st.start_pins();
                     if d.finish(&mut pins, tr("New folder")) {
                         self.arrange(|p| *p = pins);

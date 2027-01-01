@@ -1002,6 +1002,9 @@ impl App {
         }
     }
     pub fn show_folder(&mut self, id: Option<u32>) {
+        if id.is_none() && matches!(self.panel(), Some(What::StartFolder(_))) {
+            return self.close(true);
+        }
         self.show_focus(None);
         self.set_field(id.is_none().then_some(Field::Search));
         self.st.start_folder = id;

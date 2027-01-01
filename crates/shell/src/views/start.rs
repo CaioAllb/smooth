@@ -269,11 +269,12 @@ pub fn folder(ui: &mut Ui) {
     if ui.st.field == Some(Field::FolderName) {
         ui.field(header.inset(24.0, 0.0), Field::FolderName, tr("Folder name"), None, 16.0);
     } else {
-        let width = (ui.p.measure(&f.name, 16.0, 600) + 32.0).clamp(72.0, header.w);
+        let width = (ui.p.measure(&f.name, 16.0, 600) + 46.0).clamp(90.0, header.w);
         let title = header.center(width, header.h);
         let s = ui.spot(title, &f.name, 12.0, Act::EditFolder(f.id));
         s.tip = Some(tr("Rename").into());
-        ui.center(&f.name, title.inset(8.0, 0.0), 16.0, 600, ui.c.text);
+        ui.center(&f.name, rect(title.x + 8.0, title.y, title.w - 30.0, title.h), 16.0, 600, ui.c.text);
+        ui.p.icon(g::EDIT, rect(title.right() - 24.0, title.y, 18.0, title.h), 12.0, ui.c.dim);
     }
     a.cut_top(6.0);
     ui.out.body = Some((a, TILE * f.apps.len().div_ceil(FOLDER_COLS).max(1) as f32));
