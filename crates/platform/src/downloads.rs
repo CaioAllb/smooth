@@ -108,7 +108,7 @@ fn active_browser_all() -> Vec<ActiveDownload> {
         let d = ActiveDownload { source: "Browser".into(), name, done: meta.len(), total: None, path: dir.to_string_lossy().into_owned() };
         items.push((mod_time, d));
     }
-    items.sort_by(|a, b| b.0.cmp(&a.0));
+    items.sort_by_key(|item| std::cmp::Reverse(item.0));
     items.into_iter().map(|(_, d)| d).collect()
 }
 

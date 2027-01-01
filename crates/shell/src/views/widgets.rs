@@ -130,6 +130,7 @@ pub fn draw(ui: &mut Ui, w: &What) {
     let mut a = ui.p.area().inset(PAD, PAD);
     let i = match w {
         What::Weather => return weather(ui, a),
+        What::Downloads => return downloads(ui, a),
         What::Windows(id) => return app_windows(ui, id),
         What::Carried(h) => {
             if let Some(w) = st.wins.iter().find(|w| w.hwnd == *h) {
