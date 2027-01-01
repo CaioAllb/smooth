@@ -12,7 +12,7 @@ use crate::uia::Ask;
 use crate::views::topic;
 use crate::win::{self, Button, Ev, Touch};
 use smooth_compose::reading::starts_rtl;
-use smooth_core::config::{Bar, General, Island, Scrolling, TrayDrop, Wheel};
+use smooth_core::config::{Bar, General, Island, Scrolling, TrayDrop, Wheel, Zone};
 use smooth_core::edit::{Move, TextBox};
 use smooth_core::finger::{self, Finger, Lift, Step, Under};
 use smooth_core::i18n::{plural, tr};
@@ -23,6 +23,16 @@ use smooth_platform::{apps, audio, clipboard, keys, util, wins};
 use std::sync::atomic::Ordering::Relaxed;
 use std::time::{Duration, Instant};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
+
+fn top_island_of(act: &Act) -> Option<Island> {
+    match act {
+        Act::Toggle(What::Widget(i)) => Some(*i),
+        Act::Toggle(What::Home | What::Player) => Some(Island::Pill),
+        Act::Toggle(What::Quick(Quick::Tray)) => Some(Island::Tray),
+        Act::ShowDesktop => Some(Island::ShowDesktop),
+        _ => None,
+    }
+}
 
 /// What the held mouse button is doing. Screens are given by their input window.
 pub enum Grab {
@@ -796,11 +806,31 @@ impl App {
         let grab = std::mem::replace(&mut self.grab, Grab::None);
         win::capture(None);
         match grab {
-            Grab::Press { win, slot, place, label, window, button: b, shift, pin, .. } if win == h && b == button => {
+            Grab::Press { win, slot, place, label, window, button: b, shift, pin, x: px, .. } if win == h && b == button => {
                 self.squeeze(n, slot, false);
                 self.feel(n, slot, place, None);
                 let hit = self.screens[n].hit(&self.st, x, y);
                 let Some((spot, from)) = self.screens[n].spot(slot, place).map(|(s, r)| (s.clone(), r)) else { return };
+                // Dragging an item along the Top Bar reorders it or moves it between Left and Right sides (when unlocked).
+                if slot == Slot::TopBar && button == Button::Left && !self.st.cfg.bar.locked && (x - px).abs() > 14.0 {
+                    if let Some(dragged) = top_island_of(&spot.act).filter(|i| self.st.cfg.bar.on_top(*i)) {
+                        let target = hit.and_then(|(s, p)| self.screens[n].spot(s, p?)).and_then(|(sp, _)| top_island_of(&sp.act)).filter(|i| *i != dragged && self.st.cfg.bar.on_top(*i));
+                        if let Some(ti) = target {
+                            let side = self.st.cfg.bar.top_side(ti).unwrap_or(Zone::Left);
+                            self.st.cfg.bar.move_top(dragged, side);
+                            let list = if side == Zone::Right { &mut self.st.cfg.bar.top_right } else { &mut self.st.cfg.bar.top };
+                            if let (Some(a), Some(b)) = (list.iter().position(|i| *i == dragged), list.iter().position(|i| *i == ti)) {
+                                list.swap(a, b);
+                            }
+                        } else {
+                            let to = if x < self.screens[n].ctx.w / 2.0 { Zone::Left } else { Zone::Right };
+                            self.st.cfg.bar.move_top(dragged, to);
+                        }
+                        self.save();
+                        self.dirty |= topic::VIEW | topic::EDIT;
+                        return;
+                    }
+                }
                 // The page may have changed in the meantime; then this is a different button.
                 if hit != Some((slot, Some(place))) || spot.label != label || window_of(&spot.act) != window {
                     return;

@@ -1114,7 +1114,7 @@ impl App {
             Tick::Limits => {
                 let by = match self.panel() {
                     Some(What::Widget(Island::Ai) | What::Settings(Page::Ai)) => Audience::Panel,
-                    _ if self.shows(|i| i == Island::Ai) => Audience::Bar,
+                    _ if self.shows(|i| i == Island::Ai) || self.st.cfg.bar.top_bar => Audience::Bar,
                     _ => Audience::Nobody,
                 };
                 jobs::limits(&self.link, &self.st.cfg.ai, by);
