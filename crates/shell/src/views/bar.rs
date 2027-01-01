@@ -91,6 +91,15 @@ pub fn top_bar(ui: &mut Ui) {
         }
     }
 
+    // Keyboard language switcher in the top menu bar when `bar.top_keyboard` is enabled.
+    if let Some(l) = st.keyboard.layout().filter(|_| st.cfg.bar.top_keyboard) {
+        let label = st.keyboard.sign.unwrap_or(&l.short);
+        let kw = ui.p.measure(label, 12.0, 600) + 12.0;
+        let kr = take(kw, 6.0);
+        ui.spot(kr, tr("Keyboard language"), 6.0, Act::Open(What::Menu(Menu::Keyboard)));
+        ui.center(label, kr, 12.0, 600, c.text);
+    }
+
     // Compact AI limits (logo inside ring + %)
     let ai_cfg = &st.cfg.ai;
     let plans: Vec<_> = on_bar(st).filter(|(_, w)| !w.is_empty()).collect();

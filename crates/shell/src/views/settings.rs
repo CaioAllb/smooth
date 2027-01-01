@@ -389,6 +389,7 @@ fn keys_of(p: Page) -> &'static [&'static str] {
             "bar.top",
             "bar.top_right",
             "bar.top_downloads",
+            "bar.top_keyboard",
             "bar.hidden_islands",
             "bar.meters",
             "bar.disk",
@@ -941,6 +942,14 @@ fn islands(l: &mut List) {
     );
     if cfg.status.keyboard != Shows::Never {
         l.toggle(tr("Name it in the pill"), tr("For a moment, when the language changes"), cfg.status.keyboard_pill, |c| c.status.keyboard_pill ^= true);
+        if cfg.bar.edge != Edge::Top {
+            l.toggle(tr("Top bar"), "", cfg.bar.top_keyboard, |c| {
+                c.bar.top_keyboard ^= true;
+                if c.bar.top_keyboard {
+                    c.bar.top_bar = true;
+                }
+            });
+        }
     }
     pill(l);
 }

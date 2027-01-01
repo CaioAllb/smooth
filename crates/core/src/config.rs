@@ -523,6 +523,8 @@ pub struct Bar {
     pub top_right: Vec<Island>,
     /// Show active Steam and browser downloads live in the top menu bar.
     pub top_downloads: bool,
+    /// Show the current keyboard language switcher in the top menu bar.
+    pub top_keyboard: bool,
     /// Fixed islands (Pill, Status, Apps) explicitly switched off from the bar.
     pub hidden_islands: Vec<Island>,
     /// Behind the apps.
@@ -1264,6 +1266,7 @@ impl Default for Bar {
             top: vec![],
             top_right: vec![],
             top_downloads: false,
+            top_keyboard: false,
             hidden_islands: vec![],
             recycle_bin: false,
             middle_click_closes: false,
