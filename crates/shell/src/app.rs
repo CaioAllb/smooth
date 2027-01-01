@@ -2426,6 +2426,36 @@ impl App {
             self.pins_were.clone_from(&pins);
         }
         let mut tasks = smooth_core::tasks::arrange(&mut st.order, &pins, &pairs, &st.cfg.bar.hidden_apps);
+        // Hide standalone taskbar buttons for apps that already live inside a pinned taskbar folder,
+        // and fold their open window handles onto the folder button so the dot indicator still reflects them.
+        if let Some(sp) = &st.cfg.bar.start_pins {
+            let mut in_folder: std::collections::HashMap<&str, String> = std::collections::HashMap::new();
+            for pin in &pins {
+                if let Some(fid) = smooth_core::start::parse_bar_id(pin) {
+                    if let Some(f) = sp.folder(fid) {
+                        for app in &f.apps {
+                            in_folder.insert(app.as_str(), pin.clone());
+                        }
+                    }
+                }
+            }
+            if !in_folder.is_empty() {
+                let mut folded_wins: std::collections::HashMap<String, Vec<isize>> = std::collections::HashMap::new();
+                tasks.retain(|t| {
+                    if let Some(fk) = in_folder.get(t.id.as_str()) {
+                        folded_wins.entry(fk.clone()).or_default().extend(t.windows.iter().copied());
+                        false
+                    } else {
+                        true
+                    }
+                });
+                for t in &mut tasks {
+                    if let Some(ws) = folded_wins.remove(&t.id) {
+                        t.windows.extend(ws);
+                    }
+                }
+            }
+        }
         if st.cfg.bar.recent > 0 {
             for t in smooth_core::tasks::opened(&tasks, &st.tasks) {
                 st.closed.retain(|c| *c != t.id);

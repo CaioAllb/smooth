@@ -104,6 +104,7 @@ pub fn place_of(st: &State, sh: &Shared, ctx: Ctx, p: &Panel, apps: Option<Rect>
         }
         w if in_the_middle(w) => layout::middle(ctx, s),
         w if centred(st, w) => views::start::middle(st, ctx, s),
+        What::StartFolder(_) if p.from.h <= 80.0 => layout::above(st, ctx, p.from, s, 10.0),
         What::StartFolder(_) => p.from.center(s.0, s.1),
         What::Note | What::TopBar => p.from,
         What::Menu(_) => layout::at(st, ctx, p.from.x, p.from.y, s),
