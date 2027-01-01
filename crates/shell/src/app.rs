@@ -785,7 +785,11 @@ impl App {
     /// Can one of these islands be seen on some screen? One that found no room there cannot. Next to a game it can, on
     /// another screen.
     fn shows(&self, which: impl Fn(Island) -> bool) -> bool {
-        self.visible && self.screens.iter().any(|s| s.side == Side::Here && s.bar.iter().any(|b| which(b.0)))
+        let on_top = self.st.cfg.bar.top_bar
+            && self.st.cfg.bar.edge != Edge::Top
+            && self.st.cfg.bar.top.iter().chain(&self.st.cfg.bar.top_right).any(|i| which(*i))
+            && self.screens.iter().any(|s| !s.kept_off && (!self.st.cfg.bar.top_bar_desktop_only || !s.filled));
+        self.visible && (on_top || self.screens.iter().any(|s| s.side == Side::Here && s.bar.iter().any(|b| which(b.0))))
     }
     /// Start and stop whatever costs something, depending on what is on show.
     fn demand(&mut self) {
@@ -829,7 +833,7 @@ impl App {
             self.cancel(Tick::Line);
         }
         self.sings = sings;
-        if self.st.cfg.bar.zone(Island::Desktops).is_none() && self.st.cfg.bar.scrolling != Scrolling::Desktops {
+        if self.st.cfg.bar.zone(Island::Desktops).is_none() && !self.st.cfg.bar.on_top(Island::Desktops) && self.st.cfg.bar.scrolling != Scrolling::Desktops {
             self.to.desks = None;
         } else if self.to.desks.is_none() {
             self.to.desks = os::desks::watch(self.link.post(Msg::Desks));
@@ -1114,7 +1118,7 @@ impl App {
                     _ => Audience::Nobody,
                 };
                 jobs::limits(&self.link, &self.st.cfg.ai, by);
-                self.after(Tick::Limits, if self.st.cfg.bar.zone(Island::Ai).is_some() { 60_000 } else { 600_000 });
+                self.after(Tick::Limits, if self.st.cfg.bar.zone(Island::Ai).is_some() || self.st.cfg.bar.top_bar { 60_000 } else { 600_000 });
             }
             Tick::Agents => {
                 Maker::ALL.into_iter().for_each(|by| self.look_at_agents(by));
@@ -2046,7 +2050,7 @@ impl App {
     pub fn wallpaper(&self) {
         let glass = self.wallpaper_glass();
         // The accent colour needs the main screen only.
-        let n = if glass || self.st.cfg.bar.zone(Island::Wallpaper).is_some() { self.screens.len() } else { 1 };
+        let n = if glass || self.st.cfg.bar.zone(Island::Wallpaper).is_some() || (self.st.cfg.bar.top_bar && self.st.cfg.bar.on_top(Island::Wallpaper)) { self.screens.len() } else { 1 };
         let v = self.screens.iter().take(n).map(|s| (s.m.id, s.m.x, s.m.y, s.m.w, s.m.h)).collect();
         jobs::wallpaper(&self.link, v, glass);
     }
@@ -3630,7 +3634,7 @@ impl App {
             self.st.traffic.clear();
             self.later(Tick::Stats, 0);
         }
-        let shows = |c: &Config, i| c.bar.zone(i).map(|_| (c.bar.disk, c.bar.gpu, c.bar.card.clone()));
+        let shows = |c: &Config, i| (c.bar.zone(i).is_some() || (c.bar.top_bar && c.bar.on_top(i))).then(|| (c.bar.disk, c.bar.gpu, c.bar.card.clone()));
         if [Island::Disk, Island::Gpu].into_iter().any(|i| shows(&now, i).is_some() && shows(&now, i) != shows(&was, i)) {
             self.looks = 0;
             self.later(Tick::Stats, 0);
@@ -3638,7 +3642,8 @@ impl App {
         if was.bar.icons != now.bar.icons || was.bar.magnify != now.bar.magnify || was.bar.growth != now.bar.growth || was.bar.icon_size != now.bar.icon_size {
             self.after(Tick::Restyle, 0);
         }
-        if now.bar.zone(Island::Wallpaper).is_some() && was.bar.zone(Island::Wallpaper).is_none() {
+        let wall = |c: &Config| c.bar.zone(Island::Wallpaper).is_some() || (c.bar.top_bar && c.bar.on_top(Island::Wallpaper));
+        if wall(&now) && !wall(&was) {
             self.wallpaper();
         }
         self.dirty = topic::ALL;
