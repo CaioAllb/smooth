@@ -140,7 +140,7 @@ impl App {
                     self.close(true)
                 } else {
                     let from_top = at.slot == Slot::TopBar && self.st.cfg.bar.top_bar_panels_from_top && w != What::Start;
-                    let from = (floats(&self.st, &w) || from_top || matches!(w, What::Widget(smooth_core::config::Island::Apps))).then_some(at.from);
+                    let from = (floats(&self.st, &w) || from_top || matches!(w, What::Widget(smooth_core::config::Island::Apps) | What::StartFolder(_))).then_some(at.from);
                     self.open(w, Some(at.monitor), from)
                 }
             }

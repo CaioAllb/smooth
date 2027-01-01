@@ -1328,7 +1328,7 @@ pub fn button(st: &State, t: &smooth_core::tasks::Task) -> AppButton {
     let id = t.id.clone();
     if let Some(fid) = smooth_core::start::parse_bar_id(&id) {
         let name = st.cfg.bar.start_pins.as_ref().and_then(|p| p.folder(fid)).map_or_else(|| tr("Folder").into(), |f| f.name.clone());
-        return AppButton { name, act: Act::Open(What::StartFolder(fid)), key: id, menu: Act::Open(What::Menu(Menu::StartFolder(fid))) };
+        return AppButton { name, act: Act::Toggle(What::StartFolder(fid)), key: id, menu: Act::Open(What::Menu(Menu::StartFolder(fid))) };
     }
     match st.one(t) {
         Some(w) => AppButton { name: w.title.clone(), act: Act::One(id.clone(), w.hwnd), key: st.icon_of(&id, w.hwnd), menu: Act::Open(What::Menu(Menu::One(id, w.hwnd))) },

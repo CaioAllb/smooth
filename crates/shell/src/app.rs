@@ -2721,8 +2721,10 @@ impl App {
             win::capture(None);
             self.let_go();
         }
-        if what != What::Start {
+        if !matches!(what, What::Start | What::StartFolder(_)) {
             self.st.start_folder = None;
+        } else if let What::StartFolder(id) = what {
+            self.st.start_folder = Some(id);
         }
         self.clear_tray_menu();
         self.close_menu();
