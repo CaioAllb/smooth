@@ -59,6 +59,7 @@ pub enum What {
     Note,
     /// Optional slim macOS-style translucent menu bar at the top edge.
     TopBar,
+    Downloads,
     Settings(Page),
     Welcome(u8),
 }
@@ -762,6 +763,7 @@ pub struct State {
     pub bar_group_target: Option<String>,
     /// Live ongoing download from Steam or a browser, when `pill.downloads` is enabled.
     pub active_download: Option<smooth_platform::downloads::ActiveDownload>,
+    pub active_downloads: Vec<smooth_platform::downloads::ActiveDownload>,
     /// What the list of copied things shows, and which part of them.
     pub clips: Vec<u64>,
     pub sort: Sort,
@@ -960,6 +962,7 @@ impl State {
             pin_drag: None,
             bar_group_target: None,
             active_download: None,
+            active_downloads: vec![],
             clips: vec![],
             sort: Sort::All,
             selected: 0,

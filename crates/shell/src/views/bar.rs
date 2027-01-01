@@ -157,7 +157,7 @@ pub fn top_bar(ui: &mut Ui) {
             let w = 24.0 + nw + 8.0 + sw + 10.0;
             if lx + w < x - 12.0 {
                 let r = rect(lx, 2.0, w, h - 4.0);
-                ui.spot(r, &d.name, 6.0, Act::Reveal(d.path.clone()));
+                ui.spot(r, &d.name, 6.0, Act::Toggle(What::Downloads));
                 let rr = rect(r.x + 2.0, r.y, 18.0, r.h);
                 ui.p.ring(rr.cx(), rr.cy(), 7.0, 1.8, frac, c.accent, c.track);
                 ui.center("↓", rr, 9.5, 700, c.text);
@@ -575,7 +575,7 @@ fn whole(st: &State, i: Island, monitor: isize) -> Option<(String, Act)> {
             Pill::Shot => (tr("Screenshot").into(), Act::Open(What::Shot)),
             Pill::Code => (pair(tr("Copy"), &st.code.as_ref()?.digits), Act::CopyCode),
             Pill::Media => (st.track.as_ref().map(|t| format!("{} – {}", t.title, t.artist))?, Act::Toggle(if st.cfg.pill.player { What::Player } else { What::Home })),
-            Pill::Download => (st.active_download.as_ref().map(|d| d.name.clone())?, st.active_download.as_ref().map_or(Act::Toggle(What::Home), |d| Act::Reveal(d.path.clone()))),
+            Pill::Download => (st.active_download.as_ref().map(|d| d.name.clone())?, Act::Toggle(What::Downloads)),
             _ => (tr("Home").to_string(), Act::Toggle(What::Home)),
         }),
         Island::Memory => w("Memory"),

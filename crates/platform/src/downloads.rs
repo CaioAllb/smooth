@@ -66,7 +66,8 @@ fn steam_libraries() -> Vec<PathBuf> {
     libs
 }
 
-fn active_steam() -> Option<ActiveDownload> {
+fn active_steam_all() -> Vec<ActiveDownload> {
+    let mut out = Vec::new();
     for lib in steam_libraries() {
         let Ok(rd) = std::fs::read_dir(&lib) else { continue };
         for entry in rd.flatten() {
@@ -81,18 +82,18 @@ fn active_steam() -> Option<ActiveDownload> {
             // Bit 1024 = StateUpdateDownloading; also catch active byte counters.
             if total > 0 && done < total && (flags & 1024 != 0 || done > 0) {
                 let app_name = vdf_value(&text, "name").unwrap_or("Steam").to_string();
-                return Some(ActiveDownload { source: "Steam".into(), name: app_name, done, total: Some(total), path: lib.to_string_lossy().into_owned() });
+                out.push(ActiveDownload { source: "Steam".into(), name: app_name, done, total: Some(total), path: lib.to_string_lossy().into_owned() });
             }
         }
     }
-    None
+    out
 }
 
-fn active_browser() -> Option<ActiveDownload> {
-    let dir: PathBuf = crate::apps::known_dir(&FOLDERID_Downloads)?;
+fn active_browser_all() -> Vec<ActiveDownload> {
+    let Some(dir): Option<PathBuf> = crate::apps::known_dir(&FOLDERID_Downloads) else { return Vec::new() };
     let endings = [".crdownload", ".part", ".partial", ".opdownload", ".download", ".!ut", ".!qb"];
-    let mut best: Option<(std::time::SystemTime, ActiveDownload)> = None;
-    let Ok(rd) = std::fs::read_dir(&dir) else { return None };
+    let mut items: Vec<(std::time::SystemTime, ActiveDownload)> = Vec::new();
+    let Ok(rd) = std::fs::read_dir(&dir) else { return Vec::new() };
     for entry in rd.flatten() {
         let fname = entry.file_name().to_string_lossy().into_owned();
         let lower = fname.to_lowercase();
@@ -105,16 +106,22 @@ fn active_browser() -> Option<ActiveDownload> {
         let clean = fname[..fname.len() - ext.len()].to_string();
         let name = if clean.trim().is_empty() { fname } else { clean };
         let d = ActiveDownload { source: "Browser".into(), name, done: meta.len(), total: None, path: dir.to_string_lossy().into_owned() };
-        if best.as_ref().is_none_or(|(t, _)| mod_time > *t) {
-            best = Some((mod_time, d));
-        }
+        items.push((mod_time, d));
     }
-    best.map(|(_, d)| d)
+    items.sort_by(|a, b| b.0.cmp(&a.0));
+    items.into_iter().map(|(_, d)| d).collect()
+}
+
+/// Checks Steam and the user's Downloads folder for all ongoing downloads.
+pub fn active_all() -> Vec<ActiveDownload> {
+    let mut all = active_steam_all();
+    all.extend(active_browser_all());
+    all
 }
 
 /// Checks Steam and the user's Downloads folder for an ongoing download.
 pub fn active() -> Option<ActiveDownload> {
-    active_steam().or_else(active_browser)
+    active_all().into_iter().next()
 }
 
 static ACTIVE_WATCH: AtomicU32 = AtomicU32::new(0);
@@ -122,16 +129,16 @@ pub fn stop_active() {
     ACTIVE_WATCH.fetch_add(1, Relaxed);
 }
 
-/// Polls every 2 seconds for active Steam or browser downloads, posting only when the state changes.
-pub fn watch_active(post: Post<Option<ActiveDownload>>) {
+/// Polls every 2 seconds for active Steam or browser downloads, posting only when the list changes.
+pub fn watch_active(post: Post<Vec<ActiveDownload>>) {
     let me = ACTIVE_WATCH.fetch_add(1, Relaxed) + 1;
     crate::util::thread("active-downloads", move || {
-        let mut last: Option<ActiveDownload> = None;
+        let mut last: Vec<ActiveDownload> = Vec::new();
         loop {
             if ACTIVE_WATCH.load(Relaxed) != me {
                 break;
             }
-            let now = active();
+            let now = active_all();
             if now != last {
                 last = now.clone();
                 post(now);

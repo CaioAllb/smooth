@@ -1739,9 +1739,10 @@ impl App {
             Msg::Copied(c) => self.copied(c),
             Msg::Brought(all, text) => self.brought(all, text),
             Msg::Downloaded(d) => self.downloaded(d),
-            Msg::ActiveDownload(d) => {
-                if self.st.active_download != d {
-                    self.st.active_download = d;
+            Msg::ActiveDownload(list) => {
+                if self.st.active_downloads != list {
+                    self.st.active_download = list.first().cloned();
+                    self.st.active_downloads = list;
                     self.dirty |= topic::PILL;
                 }
             }
@@ -3565,6 +3566,7 @@ impl App {
                 os::downloads::watch_active(self.link.post(Msg::ActiveDownload));
             } else {
                 self.st.active_download = None;
+                self.st.active_downloads.clear();
                 self.dirty |= topic::PILL;
             }
         }
