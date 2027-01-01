@@ -277,7 +277,7 @@ pub struct Overlay {
     /// What was out of sight goes to its new place unseen.
     unseen: bool,
     /// Something is full screen here, and the edge belongs to it.
-    kept_off: bool,
+    pub kept_off: bool,
     /// Every click on this screen ends up with us.
     covers: bool,
     /// Pixels at the end of that edge which are left to the buttons of a window.
